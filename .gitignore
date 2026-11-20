@@ -1,0 +1,40 @@
+# Dữ liệu & tài liệu có bản quyền (Tuyệt đối không commit)
+data/*
+!data/sample/
+*.pdf
+*.docx
+*dsm*
+*DSM*
+
+# Biến môi trường & khóa bí mật
+.env
+.env.*
+!.env.example
+
+# Thư mục tài liệu học tập & kế hoạch cá nhân (không đưa lên repo public)
+document/
+plan/
+
+# Thư mục tạm & môi trường ảo
+scratch/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Cache công cụ & notebook
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+eval/reports/
+
+# Hệ điều hành & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
