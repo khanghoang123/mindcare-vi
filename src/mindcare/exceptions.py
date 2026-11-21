@@ -1,0 +1,17 @@
+"""Các lớp ngoại lệ (exceptions) dùng chung trong toàn bộ ứng dụng MindCare."""
+
+
+class MindcareError(Exception):
+    """Ngoại lệ gốc cho mọi lỗi nghiệp vụ và cấu hình của MindCare."""
+
+
+class ConfigError(MindcareError):
+    """Lỗi khi đọc biến môi trường hoặc phân tích file cấu hình YAML."""
+
+
+class LLMUnavailableError(MindcareError):
+    """Lỗi khi không thể kết nối hoặc gọi tới nhà cung cấp LLM."""
+
+
+class RetrievalError(MindcareError):
+    """Lỗi trong quá trình truy xuất dữ liệu từ kho vector."""

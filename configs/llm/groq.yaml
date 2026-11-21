@@ -1,0 +1,11 @@
+provider: groq
+base_url: "https://api.groq.com/openai/v1"
+model: "llama-3.3-70b-versatile"
+api_key_env: "GROQ_API_KEY"
+temperature: 0.2
+max_tokens: 1024
+context_window: 128000
+is_chat_model: true
+is_function_calling_model: true
+timeout: 60.0
+max_retries: 2
