@@ -1,0 +1,6 @@
+name: b0_token512
+chunk_strategy: token
+chunk_size: 512
+chunk_overlap: 20
+separator: " "
+use_summary_extractor: false
