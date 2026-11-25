@@ -1,6 +1,7 @@
-.PHONY: setup lint format test clean-data index
+.PHONY: setup lint format test clean-data index ask
 
 CONFIG ?= configs/ingestion/b0_token512.yaml
+RETRIEVAL_CONFIG ?= configs/retrieval/b0_dense_top3.yaml
 
 setup:
 	uv sync --extra dev
@@ -22,3 +23,6 @@ clean-data:
 
 index:
 	uv run python scripts/build_index.py --config $(CONFIG)
+
+ask:
+	uv run python scripts/ask.py --config $(RETRIEVAL_CONFIG) "$(Q)"
