@@ -82,10 +82,15 @@ class RagEngine:
                 f"Không thể gọi mô hình LLM '{self.model_name}' để tổng hợp câu trả lời: {exc}"
             ) from exc
 
+        raw_answer = getattr(response, "response", None)
+        answer_text = raw_answer.strip() if isinstance(raw_answer, str) else ""
+        if not answer_text:
+            raise LLMUnavailableError(f"Mô hình LLM '{self.model_name}' trả về phản hồi rỗng.")
+
         latency_ms = (time.perf_counter() - start) * 1000.0
         return AnswerWithSources(
             question=question,
-            answer=str(response).strip(),
+            answer=answer_text,
             chunks=chunks,
             refused=False,
             model=self.model_name,
@@ -110,6 +115,7 @@ def build_engine(
         cfg.index_name,
         cfg.embedding_model,
         settings=active_settings,
+        expected_ingestion_config=Path(cfg.ingestion_config).stem,
     )
     active_llm = llm or build_llm(settings=active_settings)
     prompt = load_prompt(cfg.prompt)

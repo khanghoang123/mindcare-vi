@@ -9,14 +9,8 @@ from mindcare.retrieval.base import RetrievedChunk
 
 
 def _parse_page(raw_page: object) -> int | None:
-    """Chuyển đổi giá trị trang trong metadata sang số nguyên hợp lệ."""
-    if isinstance(raw_page, bool):
-        return None
-    if isinstance(raw_page, int):
-        return raw_page
-    if isinstance(raw_page, str) and raw_page.strip().isdigit():
-        return int(raw_page.strip())
-    return None
+    """Lấy số trang kiểu int hợp lệ từ metadata."""
+    return raw_page if isinstance(raw_page, int) and not isinstance(raw_page, bool) else None
 
 
 def _to_retrieved_chunk(node_with_score: NodeWithScore) -> RetrievedChunk:

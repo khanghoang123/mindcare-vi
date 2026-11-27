@@ -7,14 +7,16 @@ import sys
 from pathlib import Path
 from uuid import uuid4
 
+from llama_index.core.agent.workflow import FunctionAgent
+from llama_index.core.llms import LLM
 from llama_index.core.memory import ChatMemoryBuffer
 
-from mindcare.agent import build_agent, make_tools, run_turn
-from mindcare.config import get_settings
+from mindcare.agent import build_agent, get_default_notes_path, make_tools, run_turn
+from mindcare.config import Settings, get_settings
 from mindcare.exceptions import MindcareError
 from mindcare.llm import build_llm
 from mindcare.logging_setup import setup_logging
-from mindcare.retrieval import DEFAULT_RETRIEVAL_CONFIG, build_engine
+from mindcare.retrieval import DEFAULT_RETRIEVAL_CONFIG, RagEngine, build_engine
 
 DISCLAIMER = (
     "Bản thử nghiệm, chưa có lớp an toàn, chỉ dùng với persona giả lập. "
@@ -24,9 +26,7 @@ DEFAULT_TOKEN_LIMIT = 3000
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Trò chuyện nhiều lượt với MindCare Agent (Baseline Tuần 2)."
-    )
+    parser = argparse.ArgumentParser(description="Trò chuyện nhiều lượt với MindCare Agent.")
     parser.add_argument(
         "--config",
         type=Path,
@@ -56,6 +56,21 @@ def _format_tool_kwargs(tool_kwargs: object) -> str:
     return ", ".join(parts)
 
 
+def _new_session(
+    *,
+    engine: RagEngine,
+    llm: LLM,
+    settings: Settings,
+    notes_path: Path,
+) -> tuple[str, FunctionAgent, ChatMemoryBuffer]:
+    """Khởi tạo phiên trò chuyện mới gồm `session_id`, `FunctionAgent` và `ChatMemoryBuffer`."""
+    session_id = uuid4().hex
+    tools = make_tools(engine=engine, session_id=session_id, notes_path=notes_path)
+    agent = build_agent(tools=tools, llm=llm, settings=settings)
+    memory = ChatMemoryBuffer.from_defaults(token_limit=DEFAULT_TOKEN_LIMIT)
+    return session_id, agent, memory
+
+
 async def main() -> None:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -66,7 +81,7 @@ async def main() -> None:
     setup_logging(settings.log_level)
     args = parse_args()
 
-    notes_path = args.notes_path or (settings.data_dir / "sessions" / "notes.jsonl")
+    notes_path = args.notes_path or get_default_notes_path(settings)
 
     try:
         llm = build_llm(profile=args.profile, settings=settings)
@@ -75,10 +90,12 @@ async def main() -> None:
         print(f"Lỗi khởi tạo: {exc}", file=sys.stderr)
         sys.exit(1)
 
-    session_id = uuid4().hex
-    tools = make_tools(engine=engine, session_id=session_id, notes_path=notes_path)
-    agent = build_agent(tools=tools, llm=llm, settings=settings)
-    memory = ChatMemoryBuffer.from_defaults(token_limit=DEFAULT_TOKEN_LIMIT)
+    session_id, agent, memory = _new_session(
+        engine=engine,
+        llm=llm,
+        settings=settings,
+        notes_path=notes_path,
+    )
 
     print("=" * 88)
     print(DISCLAIMER)
@@ -101,10 +118,12 @@ async def main() -> None:
             break
 
         if user_msg.lower() == "/reset":
-            session_id = uuid4().hex
-            tools = make_tools(engine=engine, session_id=session_id, notes_path=notes_path)
-            agent = build_agent(tools=tools, llm=llm, settings=settings)
-            memory = ChatMemoryBuffer.from_defaults(token_limit=DEFAULT_TOKEN_LIMIT)
+            session_id, agent, memory = _new_session(
+                engine=engine,
+                llm=llm,
+                settings=settings,
+                notes_path=notes_path,
+            )
             print(f"[Đã đặt lại bộ nhớ — Phiên mới: {session_id}]")
             continue
 

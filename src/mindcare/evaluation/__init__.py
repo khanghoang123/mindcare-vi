@@ -3,7 +3,6 @@
 from mindcare.evaluation.datasets import (
     EvalItem,
     agenerate_questions,
-    generate_questions,
     load_items,
     save_items,
 )
@@ -14,7 +13,6 @@ __all__ = [
     "EvalItem",
     "agenerate_questions",
     "evaluate_answers",
-    "generate_questions",
     "load_items",
     "save_items",
     "write_report",

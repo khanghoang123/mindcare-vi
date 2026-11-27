@@ -16,7 +16,13 @@ from mindcare.indexing.vector_store import (
     load_persisted_index,
     write_index_meta,
 )
-from mindcare.ingestion.pipeline import IngestionConfig, load_processed_nodes, run_ingestion
+from mindcare.ingestion.pipeline import (
+    DEFAULT_INGESTION_CONFIG,
+    IngestionConfig,
+    get_processed_nodes_path,
+    load_processed_nodes,
+    run_ingestion,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +39,7 @@ def _infer_embedding_dim(vector_index: VectorStoreIndex) -> int:
 
 
 def build_index(
-    config_path: str | Path = "configs/ingestion/b0_token512.yaml",
+    config_path: str | Path = DEFAULT_INGESTION_CONFIG,
     rebuild: bool = False,
     embed_model_name: str = DEFAULT_EMBED_MODEL,
     settings: Settings | None = None,
@@ -52,13 +58,13 @@ def build_index(
         )
 
     if nodes is None:
-        processed_path = active_settings.processed_dir / f"{cfg.name}.jsonl"
+        processed_path = get_processed_nodes_path(cfg.name, settings=active_settings)
         if not rebuild and processed_path.exists():
             nodes = load_processed_nodes(processed_path)
         else:
             nodes = run_ingestion(config_path=config_path, settings=active_settings)
 
-    embed_model = get_embed_model(embed_model_name)
+    embed_model = get_embed_model(embed_model_name, settings=active_settings)
     logger.info(
         "Đang tính embedding ('%s') và dựng VectorStoreIndex cho %d TextNode...",
         embed_model_name,

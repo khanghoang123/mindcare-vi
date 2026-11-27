@@ -8,11 +8,17 @@ from pathlib import Path
 from llama_index.core.tools import FunctionTool
 
 from mindcare.agent.schemas import SessionNote
-from mindcare.config import get_settings
+from mindcare.config import Settings, get_settings
 from mindcare.exceptions import MindcareError
 from mindcare.retrieval import RagEngine, format_citation
 
 logger = logging.getLogger(__name__)
+
+
+def get_default_notes_path(settings: Settings | None = None) -> Path:
+    """Trả về đường dẫn mặc định lưu nhật ký phiên (`data/sessions/notes.jsonl`)."""
+    active_settings = settings or get_settings()
+    return active_settings.data_dir / "sessions" / "notes.jsonl"
 
 
 def make_tools(
@@ -25,7 +31,7 @@ def make_tools(
     `session_id` và danh sách `sources` được giữ trong closure, không lộ làm tham số cho LLM
     để ngăn LLM tự điền hoặc giả mạo định danh phiên và trích nguồn.
     """
-    target_notes_path = notes_path or (get_settings().data_dir / "sessions" / "notes.jsonl")
+    target_notes_path = notes_path or get_default_notes_path()
     collected_sources: list[str] = []
 
     async def lookup_dsm5(query: str) -> str:

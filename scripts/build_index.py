@@ -7,13 +7,8 @@ from pathlib import Path
 
 from mindcare.config import get_settings, load_yaml_config
 from mindcare.indexing.build import build_index
-from mindcare.indexing.vector_store import get_index_persist_dir
-from mindcare.ingestion.pipeline import (
-    IngestionConfig,
-    load_cleaned_documents,
-    load_processed_nodes,
-    run_ingestion,
-)
+from mindcare.indexing.vector_store import get_index_persist_dir, read_index_meta
+from mindcare.ingestion.pipeline import DEFAULT_INGESTION_CONFIG, IngestionConfig
 from mindcare.logging_setup import setup_logging
 
 logger = logging.getLogger(__name__)
@@ -26,7 +21,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--config",
         type=Path,
-        default=Path("configs/ingestion/b0_token512.yaml"),
+        default=DEFAULT_INGESTION_CONFIG,
         help="Đường dẫn file cấu hình YAML (mặc định: configs/ingestion/b0_token512.yaml).",
     )
     parser.add_argument(
@@ -43,35 +38,22 @@ def main() -> None:
     args = parse_args()
 
     cfg = load_yaml_config(args.config, IngestionConfig)
-    documents = load_cleaned_documents(settings=settings)
-
-    ingest_start = time.perf_counter()
-    processed_path = settings.processed_dir / f"{cfg.name}.jsonl"
-    if args.rebuild or not processed_path.exists():
-        nodes = run_ingestion(config_path=args.config, settings=settings)
-    else:
-        nodes = load_processed_nodes(processed_path)
-    ingest_elapsed = time.perf_counter() - ingest_start
-
-    index_start = time.perf_counter()
+    started_at = time.perf_counter()
     build_index(
         config_path=args.config,
         rebuild=args.rebuild,
         settings=settings,
-        nodes=nodes,
     )
-    index_elapsed = time.perf_counter() - index_start
+    elapsed = time.perf_counter() - started_at
 
     persist_dir = get_index_persist_dir(cfg.name, settings=settings)
+    meta = read_index_meta(persist_dir)
+    num_nodes = meta.num_nodes if meta is not None else 0
     logger.info(
-        "BÁO CÁO HOÀN TẤT '%s' | Số trang sạch: %d | Số chunk (TextNode): %d | "
-        "Thời gian Ingestion: %.2fs | Thời gian Embedding & Indexing: %.2fs | "
-        "Lưu tại: '%s'",
+        "BÁO CÁO HOÀN TẤT '%s' | Số chunk (TextNode): %d | Tổng thời gian: %.2fs | Lưu tại: '%s'",
         cfg.name,
-        len(documents),
-        len(nodes),
-        ingest_elapsed,
-        index_elapsed,
+        num_nodes,
+        elapsed,
         persist_dir,
     )
 

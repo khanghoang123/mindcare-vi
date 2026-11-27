@@ -61,3 +61,10 @@
 ### Hạn chế của Baseline & Hướng cải tiến tiếp theo
 - Câu hỏi sinh tự động trực tiếp từ 1 chunk dễ trùng từ khóa gốc khiến phân bố điểm phân cực (25 câu `5.0`, 5 câu `1.0`), đồng thời `FaithfulnessEvaluator` nhị phân `YES/NO` mặc định khá hào phóng (`1.0000`) và chưa đo tách biệt chất lượng bộ truy xuất.
 - **Ưu tiên tiếp theo:** xây dựng bộ **Golden Set** độc lập có kiểm duyệt kèm độ đo toán học cho bộ truy xuất (`Recall@k`, `MRR`, `Hit Rate`), sau đó thử nghiệm lần lượt **Structural Chunking**, **Hybrid Search (BM25 + Dense)**, **Cross-Encoder Reranker** và tinh chỉnh ngưỡng `similarity_cutoff`.
+
+---
+
+## Chuẩn hóa hạ tầng trước mốc đánh giá Golden Set (`B0` Clean Embedding)
+
+- **Loại bỏ nhiễu metadata khỏi vector embedding (`ingestion/pipeline.py`):** cấu hình `excluded_embed_metadata_keys = ["page", "config", "chunk_id"]` và `excluded_llm_metadata_keys = ["config", "chunk_id"]`, sau đó dựng lại index `b0_token512` (`--rebuild`) trước khi đo truy xuất `B0` trên Golden Set để tách bạch ảnh hưởng với các thử nghiệm chunking về sau. *(Các số đo của mốc `v0.1-baseline` phía trên vẫn giữ nguyên gắn với tag `v0.1-baseline`.)*
+- **Củng cố độ ổn định CLI & cấu hình:** nâng `requires-python` lên `>=3.12` (khớp cú pháp PEP 695), chặn phản hồi rỗng thành chuỗi `"None"` trong `RagEngine`, chuyển log JSON sang `sys.stderr`, truyền `HF_TOKEN` trực tiếp vào `HuggingFaceEmbedding` và kiểm tra khớp `index_meta.ingestion_config` khi nạp index.

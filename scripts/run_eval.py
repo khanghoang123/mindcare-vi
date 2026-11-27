@@ -20,7 +20,11 @@ from mindcare.evaluation import (
     write_report,
 )
 from mindcare.exceptions import MindcareError
-from mindcare.ingestion.pipeline import IngestionConfig, load_processed_nodes
+from mindcare.ingestion.pipeline import (
+    IngestionConfig,
+    get_processed_nodes_path,
+    load_processed_nodes,
+)
 from mindcare.llm import build_judge_llm
 from mindcare.logging_setup import setup_logging
 from mindcare.retrieval import DEFAULT_RETRIEVAL_CONFIG, AnswerWithSources, build_engine
@@ -178,7 +182,7 @@ async def main() -> None:
             items: list[EvalItem] = load_items(args.questions)
         else:
             ingestion_cfg = load_yaml_config(engine.cfg.ingestion_config, IngestionConfig)
-            processed_path = settings.processed_dir / f"{ingestion_cfg.name}.jsonl"
+            processed_path = get_processed_nodes_path(ingestion_cfg.name, settings=settings)
             nodes = load_processed_nodes(processed_path)
             items, skipped_gen = await agenerate_questions(
                 nodes=nodes,

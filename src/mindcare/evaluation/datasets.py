@@ -152,28 +152,6 @@ async def agenerate_questions(
     return items, skipped
 
 
-def generate_questions(
-    nodes: Sequence[TextNode],
-    llm: LLM,
-    n: int = 40,
-    seed: int = 42,
-    prompt_ref: str = "eval_question_gen.v1",
-    delay_s: float = 0.0,
-) -> list[EvalItem]:
-    """Bản đồng bộ tiện lợi của `agenerate_questions`."""
-    items, _ = asyncio.run(
-        agenerate_questions(
-            nodes=nodes,
-            llm=llm,
-            n=n,
-            seed=seed,
-            prompt_ref=prompt_ref,
-            delay_s=delay_s,
-        )
-    )
-    return items
-
-
 def save_items(items: Sequence[EvalItem], path: str | Path) -> Path:
     """Lưu danh sách `EvalItem` xuống file JSONL."""
     target = Path(path)
