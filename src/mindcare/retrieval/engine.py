@@ -1,0 +1,143 @@
+"""RAG Engine tách bạch truy xuất và tổng hợp câu trả lời có trích nguồn (Tab 02)."""
+
+import asyncio
+import logging
+import time
+from pathlib import Path
+
+from llama_index.core import PromptTemplate, get_response_synthesizer
+from llama_index.core.llms import LLM
+from llama_index.core.response_synthesizers import BaseSynthesizer, ResponseMode
+from llama_index.core.schema import NodeWithScore, TextNode
+
+from mindcare.config import Settings, get_settings, load_yaml_config
+from mindcare.exceptions import LLMUnavailableError, MindcareError
+from mindcare.indexing.vector_store import load_persisted_index
+from mindcare.llm.factory import build_llm
+from mindcare.prompts.loader import load_prompt
+from mindcare.retrieval.base import AnswerWithSources, RetrievalConfig, RetrievedChunk, Retriever
+from mindcare.retrieval.dense import DenseRetriever
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_RETRIEVAL_CONFIG = Path("configs/retrieval/b0_dense_top3.yaml")
+
+
+def _chunk_to_node_with_score(chunk: RetrievedChunk) -> NodeWithScore:
+    """Chuyển `RetrievedChunk` về `NodeWithScore` để đưa vào ResponseSynthesizer."""
+    metadata: dict[str, object] = {}
+    if chunk.page is not None:
+        metadata["page"] = chunk.page
+    if chunk.disorder is not None:
+        metadata["disorder"] = chunk.disorder
+    if chunk.section_type is not None:
+        metadata["section_type"] = chunk.section_type
+
+    node = TextNode(id_=chunk.chunk_id, text=chunk.text, metadata=metadata)
+    return NodeWithScore(node=node, score=chunk.score)
+
+
+class RagEngine:
+    """Bộ máy hỏi đáp RAG: truy xuất trước, từ chối nếu không đủ nguồn, sau đó mới gọi LLM."""
+
+    def __init__(
+        self,
+        retriever: Retriever,
+        synthesizer: BaseSynthesizer,
+        cfg: RetrievalConfig,
+        model_name: str,
+    ) -> None:
+        self.retriever = retriever
+        self.synthesizer = synthesizer
+        self.cfg = cfg
+        self.model_name = model_name
+
+    async def aanswer(self, question: str) -> AnswerWithSources:
+        """Trả lời câu hỏi bất đồng bộ, kèm danh sách đoạn nguồn và độ trễ (ms)."""
+        start = time.perf_counter()
+        chunks = await self.retriever.aretrieve(question)
+
+        if not chunks:
+            latency_ms = (time.perf_counter() - start) * 1000.0
+            logger.info(
+                "Không đủ nguồn cho câu hỏi (%.1f ms) -> trả câu từ chối cố định, không gọi LLM.",
+                latency_ms,
+            )
+            return AnswerWithSources(
+                question=question,
+                answer=self.cfg.refusal_text,
+                chunks=[],
+                refused=True,
+                model=self.model_name,
+                latency_ms=latency_ms,
+            )
+
+        nodes = [_chunk_to_node_with_score(chunk) for chunk in chunks]
+        try:
+            response = await self.synthesizer.asynthesize(question, nodes)
+        except MindcareError:
+            raise
+        except Exception as exc:
+            raise LLMUnavailableError(
+                f"Không thể gọi mô hình LLM '{self.model_name}' để tổng hợp câu trả lời: {exc}"
+            ) from exc
+
+        latency_ms = (time.perf_counter() - start) * 1000.0
+        return AnswerWithSources(
+            question=question,
+            answer=str(response).strip(),
+            chunks=chunks,
+            refused=False,
+            model=self.model_name,
+            latency_ms=latency_ms,
+        )
+
+    def answer(self, question: str) -> AnswerWithSources:
+        """Bản đồng bộ tiện dùng cho CLI (`scripts/ask.py`)."""
+        return asyncio.run(self.aanswer(question))
+
+
+def build_engine(
+    config_path: str | Path = DEFAULT_RETRIEVAL_CONFIG,
+    settings: Settings | None = None,
+    llm: LLM | None = None,
+) -> RagEngine:
+    """Khởi tạo trọn bộ `RagEngine` từ file cấu hình `configs/retrieval/*.yaml`."""
+    active_settings = settings or get_settings()
+    cfg = load_yaml_config(config_path, RetrievalConfig)
+
+    index = load_persisted_index(
+        cfg.index_name,
+        cfg.embedding_model,
+        settings=active_settings,
+    )
+    active_llm = llm or build_llm(settings=active_settings)
+    prompt = load_prompt(cfg.prompt)
+
+    retriever = DenseRetriever(
+        index=index,
+        top_k=cfg.retrieval.similarity_top_k,
+        cutoff=cfg.retrieval.similarity_cutoff,
+    )
+    synthesizer = get_response_synthesizer(
+        llm=active_llm,
+        response_mode=ResponseMode(cfg.response_mode),
+        text_qa_template=PromptTemplate(prompt.template),
+    )
+
+    model_name = getattr(active_llm, "model", None) or active_llm.metadata.model_name
+    logger.info(
+        "Đã khởi tạo RagEngine '%s' (index='%s', top_k=%d, cutoff=%s, prompt='%s', model='%s').",
+        cfg.name,
+        cfg.index_name,
+        cfg.retrieval.similarity_top_k,
+        cfg.retrieval.similarity_cutoff,
+        cfg.prompt,
+        model_name,
+    )
+    return RagEngine(
+        retriever=retriever,
+        synthesizer=synthesizer,
+        cfg=cfg,
+        model_name=str(model_name),
+    )
