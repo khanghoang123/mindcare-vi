@@ -1,7 +1,10 @@
-.PHONY: setup lint format test clean-data index ask
+.PHONY: setup lint format test clean-data index ask chat eval-baseline
 
 CONFIG ?= configs/ingestion/b0_token512.yaml
 RETRIEVAL_CONFIG ?= configs/retrieval/b0_dense_top3.yaml
+SAMPLE ?= 30
+SEED ?= 42
+DELAY ?= 1
 
 setup:
 	uv sync --extra dev
@@ -26,3 +29,9 @@ index:
 
 ask:
 	uv run python scripts/ask.py --config $(RETRIEVAL_CONFIG) "$(Q)"
+
+chat:
+	uv run python scripts/chat_cli.py --config $(RETRIEVAL_CONFIG)
+
+eval-baseline:
+	uv run python scripts/run_eval.py --config $(RETRIEVAL_CONFIG) --sample $(SAMPLE) --seed $(SEED) --delay $(DELAY)
