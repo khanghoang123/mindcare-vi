@@ -1,7 +1,8 @@
-.PHONY: setup lint format test clean-data index ask chat eval-baseline
+.PHONY: setup lint format test clean-data index ask chat eval-baseline golden-check
 
 CONFIG ?= configs/ingestion/b0_token512.yaml
 RETRIEVAL_CONFIG ?= configs/retrieval/b0_dense_top3.yaml
+GOLDEN ?= v1
 SAMPLE ?= 30
 SEED ?= 42
 DELAY ?= 1
@@ -35,3 +36,6 @@ chat:
 
 eval-baseline:
 	uv run python scripts/run_eval.py --config $(RETRIEVAL_CONFIG) --sample $(SAMPLE) --seed $(SEED) --delay $(DELAY)
+
+golden-check:
+	uv run python scripts/check_golden.py --version $(GOLDEN) --config $(RETRIEVAL_CONFIG)

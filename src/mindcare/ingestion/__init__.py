@@ -8,6 +8,7 @@ from mindcare.ingestion.pipeline import (
     IngestionConfig,
     get_processed_nodes_path,
     load_cleaned_documents,
+    load_cleaned_pages,
     load_processed_nodes,
     run_ingestion,
 )
@@ -22,6 +23,7 @@ __all__ = [
     "find_raw_dsm_file",
     "get_processed_nodes_path",
     "load_cleaned_documents",
+    "load_cleaned_pages",
     "load_pages",
     "load_processed_nodes",
     "run_ingestion",

@@ -1,0 +1,65 @@
+version: v1
+sections:
+  - criteria
+  - specifiers
+  - differential
+  - notes
+  - coding
+  - other
+
+groups:
+  - id: "03"
+    name: "Rối loạn lưỡng cực và các rối loạn liên quan"
+  - id: "04"
+    name: "Rối loạn trầm cảm"
+  - id: "05"
+    name: "Rối loạn lo âu"
+  - id: "06"
+    name: "Rối loạn ám ảnh – cưỡng bức và các rối loạn liên quan"
+  - id: "07"
+    name: "Các rối loạn liên quan đến chấn thương và stress"
+  - id: "12"
+    name: "Rối loạn thức – ngủ"
+
+disorders:
+  - id: bipolar_1
+    name: "Rối loạn lưỡng cực I"
+    group: "03"
+    pages: [26, 27, 28, 29]
+  - id: mdd
+    name: "Rối loạn trầm cảm chủ yếu"
+    group: "04"
+    pages: [36, 37]
+  - id: pdd
+    name: "Rối loạn trầm cảm dai dẳng (loạn khí sắc)"
+    group: "04"
+    pages: [37, 38]
+  - id: social_anxiety
+    name: "Rối loạn lo âu xã hội (ám ảnh sợ xã hội)"
+    group: "05"
+    pages: [42, 43]
+  - id: panic
+    name: "Rối loạn hoảng sợ"
+    group: "05"
+    pages: [43, 44, 45]
+  - id: gad
+    name: "Rối loạn lo âu lan tỏa"
+    group: "05"
+    pages: [46, 47, 48]
+  - id: ocd
+    name: "Rối loạn ám ảnh – cưỡng bức"
+    group: "06"
+    pages: [49, 50, 51]
+  - id: ptsd
+    name: "Rối loạn stress sau sang chấn"
+    group: "07"
+    # Trang 59 có cả phần cuối chẩn đoán phân biệt PTSD lẫn phần đầu mục Rối loạn stress cấp.
+    pages: [56, 57, 58, 59]
+  - id: acute_stress
+    name: "Rối loạn stress cấp"
+    group: "07"
+    pages: [59, 60]
+  - id: insomnia
+    name: "Rối loạn mất ngủ"
+    group: "12"
+    pages: [72]

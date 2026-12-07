@@ -48,8 +48,8 @@ def get_processed_nodes_path(
     return active_settings.processed_dir / f"{config_name}.jsonl"
 
 
-def load_cleaned_documents(settings: Settings | None = None) -> list[Document]:
-    """Đọc các trang đã làm sạch từ `data/interim/dsm5_cleaned.jsonl` thành danh sách `Document`."""
+def load_cleaned_pages(settings: Settings | None = None) -> list[Page]:
+    """Đọc các trang đã làm sạch từ `data/interim/dsm5_cleaned.jsonl`."""
     active_settings = settings or get_settings()
     jsonl_path = active_settings.interim_dir / "dsm5_cleaned.jsonl"
 
@@ -66,16 +66,19 @@ def load_cleaned_documents(settings: Settings | None = None) -> list[Document]:
             if raw_line:
                 pages.append(Page.model_validate_json(raw_line))
     logger.info("Đã nạp %d trang sạch từ '%s'.", len(pages), jsonl_path)
+    return pages
 
-    documents: list[Document] = []
-    for page in pages:
-        doc = Document(
+
+def load_cleaned_documents(settings: Settings | None = None) -> list[Document]:
+    """Chuyển các trang đã làm sạch thành danh sách `Document`, mỗi trang một `Document`."""
+    return [
+        Document(
             text=page.text,
             doc_id=f"dsm5_page_{page.page_number}",
             metadata={"page": page.page_number},
         )
-        documents.append(doc)
-    return documents
+        for page in load_cleaned_pages(settings)
+    ]
 
 
 def _load_or_create_cache(cache_path: Path) -> IngestionCache:

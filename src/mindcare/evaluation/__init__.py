@@ -1,19 +1,62 @@
-"""Gói đánh giá định lượng RAG (sinh câu hỏi mẫu, chấm 3 chỉ số và xuất báo cáo)."""
+"""Gói đánh giá định lượng RAG (Golden Set, độ đo truy xuất, sinh câu trả lời và báo cáo)."""
 
 from mindcare.evaluation.datasets import (
+    AuthorType,
+    DisorderLabel,
     EvalItem,
+    GoldenItem,
+    GoldenSplit,
+    GoldSource,
+    GroupLabel,
+    LabelsSchema,
+    OosKind,
+    QuestionType,
+    SectionType,
     agenerate_questions,
+    check_evidence_in_nodes,
+    find_evidence_matches,
+    get_golden_yaml_path,
+    get_labels_path,
+    get_split_path,
+    load_golden,
     load_items,
+    load_labels,
+    make_split,
     save_items,
+    save_split,
+    validate_golden,
 )
 from mindcare.evaluation.generation_metrics import evaluate_answers
 from mindcare.evaluation.report import write_report
+from mindcare.evaluation.retrieval_metrics import normalize_text, tokenize_syllables
 
 __all__ = [
+    "AuthorType",
+    "DisorderLabel",
     "EvalItem",
+    "GoldSource",
+    "GoldenItem",
+    "GoldenSplit",
+    "GroupLabel",
+    "LabelsSchema",
+    "OosKind",
+    "QuestionType",
+    "SectionType",
     "agenerate_questions",
+    "check_evidence_in_nodes",
     "evaluate_answers",
+    "find_evidence_matches",
+    "get_golden_yaml_path",
+    "get_labels_path",
+    "get_split_path",
+    "load_golden",
     "load_items",
+    "load_labels",
+    "make_split",
+    "normalize_text",
     "save_items",
+    "save_split",
+    "tokenize_syllables",
+    "validate_golden",
     "write_report",
 ]

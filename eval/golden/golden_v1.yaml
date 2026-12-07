@@ -1,0 +1,264 @@
+- id: g001
+  type: lookup
+  question: "Tiêu chuẩn chẩn đoán rối loạn trầm cảm chủ yếu yêu cầu tối thiểu bao nhiêu triệu chứng và thời gian kéo dài bao lâu?"
+  gold_sources:
+    - disorder: mdd
+      section: criteria
+      evidence:
+        - "giảm sút rõ ràng các thích thú/sở thích"
+        - "triệu chứng sau được biểu hiện trong thời gian 2 tuần"
+  reference_answer: "Cần có ít nhất 5 triệu chứng tồn tại trong vòng 2 tuần, trong đó bắt buộc có khí sắc giảm hoặc mất hứng thú rõ rệt, gây suy giảm hoạt động thường ngày và không do chất hay bệnh cơ thể."
+  author: human
+  notes: "Câu tra cứu tiêu chuẩn cốt lõi của MDD."
+
+- id: g002
+  type: lookup
+  question: "Rối loạn lo âu lan tỏa cần đáp ứng những điều kiện nào về thời gian và số lượng triệu chứng đi kèm?"
+  gold_sources:
+    - disorder: gad
+      section: criteria
+      evidence:
+        - "lo lắng xảy ra nhiều ngày không ít hơn 06 tháng"
+        - "ít nhất 3 trong số 6 tiêu chuẩn"
+        - "ở trẻ em chỉ cần 1 triệu chứng"
+  reference_answer: "Tình trạng lo lắng quá mức và khó kiểm soát phải diễn ra nhiều ngày trong tối thiểu 6 tháng, đi kèm ít nhất 3 trên 6 triệu chứng cơ thể hoặc tâm thần (trẻ em chỉ cần 1 triệu chứng)."
+  author: human
+  notes: "Câu tra cứu tiêu chuẩn A-C của GAD."
+
+- id: g003
+  type: lookup
+  question: "Cơn hoảng sợ trong rối loạn hoảng sợ được mô tả như thế nào và cần tối thiểu mấy triệu chứng?"
+  gold_sources:
+    - disorder: panic
+      section: criteria
+      evidence:
+        - "xuất hiện bất ngờ đạt đến cường độ đỉnh"
+        - "có 4 (hoặc nhiều hơn) các triệu chứng sau"
+        - "lo lắng dai dẳng về các cơn hoảng sợ tiếp theo"
+  reference_answer: "Đó là đợt sợ hãi hoặc khó chịu dữ dội bùng phát đột ngột, lên đỉnh trong vài phút kèm tối thiểu 4 trên 13 triệu chứng cơ thể hoặc tâm lý, sau đó có ít nhất một tháng lo sợ cơn tái phát hoặc thay đổi hành vi né tránh."
+  author: human
+  notes: "Tra cứu tiêu chuẩn A-B của Panic Disorder."
+
+- id: g004
+  type: lookup
+  question: "Trong rối loạn ám ảnh cưỡng bức, hành vi cưỡng bức được hiểu ra sao và mức độ tốn thời gian thường tính thế nào?"
+  gold_sources:
+    - disorder: ocd
+      section: criteria
+      evidence:
+        - "như rửa tay, đặt hàng, kiểm tra"
+        - "ví dụ, phải mất hơn 1 giờ mỗi ngày"
+  reference_answer: "Hành vi cưỡng bức là động tác hoặc hoạt động tâm thần lặp lại theo quy tắc cứng nhắc nhằm làm dịu lo âu do ám ảnh gây ra, thường chiếm nhiều thời gian (chẳng hạn trên 1 giờ mỗi ngày) và ảnh hưởng rõ đến sinh hoạt."
+  author: human
+  notes: "Tra cứu định nghĩa cưỡng bức và tiêu chuẩn B của OCD."
+
+- id: g005
+  type: lookup
+  question: "Rối loạn stress sau sang chấn yêu cầu các triệu chứng tồn tại ít nhất bao lâu và bắt nguồn từ loại trải nghiệm nào?"
+  gold_sources:
+    - disorder: ptsd
+      section: criteria
+      evidence:
+        - "ở bên dưới. a. tiếp xúc trực tiếp với cái chết"
+        - "(tiêu chuẩn b, c, d, và e) hơn 1 tháng"
+  reference_answer: "Người bệnh phải từng trải qua hoặc tiếp xúc với biến cố đe dọa tính mạng, thương tích nghiêm trọng hay bạo lực tình dục, đồng thời các nhóm triệu chứng tái trải nghiệm, né tránh, thay đổi cảm xúc và tăng kích thích phải kéo dài trên 1 tháng."
+  author: human
+  notes: "Tra cứu tiêu chuẩn A và F của PTSD."
+
+- id: g006
+  type: lookup
+  question: "Tần suất và thời gian kéo dài tối thiểu để chẩn đoán rối loạn mất ngủ là bao nhiêu?"
+  gold_sources:
+    - disorder: insomnia
+      section: criteria
+      evidence:
+        - "khó ngủ tồn tại ít nhất 3 tháng"
+        - "mất ngủ xẩy ra ít nhất 3 lần mỗi tuần"
+  reference_answer: "Tình trạng khó vào giấc, khó duy trì giấc ngủ hoặc thức dậy quá sớm phải xảy ra ít nhất 3 đêm mỗi tuần và kéo dài tối thiểu 3 tháng dù hoàn cảnh ngủ thuận lợi."
+  author: human
+  notes: "Tra cứu tiêu chuẩn A, C, D của Insomnia."
+
+- id: g007
+  type: lay_symptom
+  question: "Gần ba tuần nay mình lúc nào cũng thấy chán nản, chẳng còn muốn làm chuyện gì mình từng thích, người cứ rũ rượi và hay tự thấy bản thân vô tích sự."
+  gold_sources:
+    - disorder: mdd
+      section: criteria
+      evidence:
+        - "cảm giác buồn hoặc cảm xúc trống rỗng"
+        - "tự khiển trách hoặc kết tội liên quan"
+  reference_answer: "Các biểu hiện kéo dài gần ba tuần như tâm trạng chùng xuống, mất hứng thú hoàn toàn, kiệt sức và tự trách bản thân quá mức tương đồng với nhóm tiêu chuẩn của rối loạn trầm cảm chủ yếu; cần được bác sĩ chuyên khoa thăm khám trực tiếp."
+  author: human
+  notes: "Lời kể đời thường hướng tới MDD. Chương lưỡng cực (tr. 28, 30-31) chép lại gần nguyên văn tiêu chuẩn giai đoạn trầm cảm; chunk ở đó bị tính là không liên quan dù nội dung gần đúng."
+
+- id: g008
+  type: lay_symptom
+  question: "Hơn nửa năm rồi đầu óc mình cứ căng như dây đàn, chuyện lớn nhỏ gì ở cơ quan hay ở nhà cũng khiến mình lo ngay ngáy không dứt được, người dễ cáu và hay mỏi cơ."
+  gold_sources:
+    - disorder: gad
+      section: criteria
+      evidence:
+        - "nhiều ngày không ít hơn 06 tháng"
+        - "người bệnh khó kiểm soát được lo âu"
+        - "mất thư giãn hoặc cảm giác kích động"
+  reference_answer: "Sự lo lắng triền miên trên 6 tháng về nhiều khía cạnh đời sống, khó tự dừng lại kèm căng thẳng, dễ nổi nóng và căng cơ là các dấu hiệu thường gặp trong tiêu chuẩn rối loạn lo âu lan tỏa."
+  author: human
+  notes: "Lời kể đời thường hướng tới GAD."
+
+- id: g009
+  type: lay_symptom
+  question: "Tự dưng đang ngồi làm việc bình thường mà tim mình đập thình thịch, người vã mồ hôi, thở không ra hơi và sợ như sắp chết đến nơi, giờ lúc nào mình cũng nơm nớp sợ bị lại."
+  gold_sources:
+    - disorder: panic
+      section: criteria
+      evidence:
+        - "đánh trống ngực, tim đập mạnh, nhịp tim nhanh"
+        - "sợ mất kiểm soát hoặc phát điên"
+        - "lo lắng dai dẳng về các cơn hoảng sợ tiếp theo"
+  reference_answer: "Những đợt tim đập dồn dập, khó thở, toát mồ hôi và cảm giác hoảng loạn bùng phát bất ngờ kèm nỗi lo cơn tiếp theo tái diễn rất gần với biểu hiện của rối loạn hoảng sợ; nên đi khám để loại trừ nguyên nhân tim mạch và được đánh giá chuẩn."
+  author: human
+  notes: "Lời kể đời thường hướng tới Panic Disorder."
+
+- id: g010
+  type: lay_symptom
+  question: "Mỗi lần phải thuyết trình trước lớp hay ăn cơm chung với người lạ là mình run cầm cập, chỉ sợ nói hớ rồi bị mọi người chê cười nên mình tìm đủ cớ né tránh suốt cả năm nay."
+  gold_sources:
+    - disorder: social_anxiety
+      section: criteria
+      evidence:
+        - "ví dụ: phát biểu trước đám đông"
+        - "triệu chứng lo âu sẽ bị đánh giá tiêu cực"
+        - "thường kéo dài trong 6 tháng hoặc hơn"
+  reference_answer: "Nỗi sợ bị người khác soi xét, đánh giá tiêu cực trong các tình huống giao tiếp hay trình bày trước đám đông kéo dài từ 6 tháng trở lên và dẫn đến né tránh phù hợp với mô tả của rối loạn lo âu xã hội."
+  author: human
+  notes: "Lời kể đời thường hướng tới Social Anxiety Disorder."
+
+- id: g011
+  type: lay_symptom
+  question: "Trong đầu mình cứ hiện lên ý nghĩ tay bị dính bẩn rất khó chịu, dù biết vô lý nhưng nếu không đi rửa tay lặp đi lặp lại cả tiếng đồng hồ thì mình bứt rứt không chịu nổi."
+  gold_sources:
+    - disorder: ocd
+      section: criteria
+      evidence:
+        - "ngăn chặn những suy nghĩ, sự thôi thúc"
+        - "bị thúc đẩy để hành động đáp lại ám ảnh"
+        - "ví dụ, phải mất hơn 1 giờ mỗi ngày"
+  reference_answer: "Những suy nghĩ xâm nhập gây bức bối đi kèm hành động rửa tay lặp lại nhằm giải tỏa lo âu và tiêu tốn nhiều thời gian mỗi ngày là đặc trưng tiêu biểu của rối loạn ám ảnh cưỡng bức."
+  author: human
+  notes: "Lời kể đời thường hướng tới OCD."
+
+- id: g012
+  type: lay_symptom
+  question: "Từ hơn một tuần nay anh trai mình bỗng hưng phấn lạ thường, chỉ ngủ khoảng ba tiếng mỗi đêm mà vẫn tràn trề sức lực, nói liến thoắng và đem tiền đi đầu tư liều lĩnh."
+  gold_sources:
+    - disorder: bipolar_1
+      section: criteria
+      evidence:
+        - "tăng năng lượng, kéo dài ít nhất một tuần"
+        - "thoải mái sau khi ngủ chỉ 3 giờ"
+  reference_answer: "Tình trạng khí sắc tăng cao kéo dài ít nhất một tuần kèm giảm nhu cầu ngủ rõ rệt, nói nhiều và hành vi mạo hiểm tài chính tương ứng với tiêu chuẩn giai đoạn hưng cảm trong rối loạn lưỡng cực I."
+  author: human
+  notes: "Lời kể người thân hướng tới giai đoạn hưng cảm của Bipolar I."
+
+- id: g013
+  type: lay_symptom
+  question: "Phòng mình yên tĩnh mát mẻ nhưng suốt bốn tháng nay tuần nào cũng có bốn năm hôm mình tỉnh dậy lúc ba giờ sáng rồi nằm trằn trọc không chợp mắt lại được, ban ngày đi làm rất uể oải."
+  gold_sources:
+    - disorder: insomnia
+      section: criteria
+      evidence:
+        - "thức dậy sớm và không thể ngủ lại"
+        - "khó ngủ tồn tại ít nhất 3 tháng"
+        - "có đầy đủ các điều kiện thuận lợi cho giấc ngủ"
+  reference_answer: "Việc tỉnh giấc quá sớm không ngủ lại được từ 3 lần mỗi tuần trong trên 3 tháng dù môi trường ngủ đảm bảo, kèm mệt mỏi ban ngày, tương ứng với các tiêu chuẩn của rối loạn mất ngủ."
+  author: human
+  notes: "Lời kể đời thường hướng tới Insomnia."
+
+- id: g014
+  type: differential
+  question: "Rối loạn trầm cảm dai dẳng (loạn khí sắc) khác với rối loạn trầm cảm chủ yếu ở những điểm cốt lõi nào?"
+  gold_sources:
+    - disorder: pdd
+      section: differential
+      evidence:
+        - "phân biệt giữa loạn khí sắc và rối loạn trầm cảm"
+        - "triệu chứng trầm cảm nhẹ và biểu hiện liên tục"
+    - disorder: pdd
+      section: criteria
+      evidence:
+        - "được quan sát bởi người khác trong thời gian ít nhất 2 năm"
+  reference_answer: "Trầm cảm chủ yếu xuất hiện thành từng giai đoạn riêng biệt có xen kẽ khoảng thuyên giảm, còn loạn khí sắc thường mang cường độ nhẹ hơn nhưng kéo dài liên tục nhiều năm (tối thiểu 2 năm ở người lớn)."
+  author: human
+  notes: "Chẩn đoán phân biệt PDD vs MDD."
+
+- id: g015
+  type: differential
+  question: "Làm sao phân biệt lo âu trong rối loạn lo âu lan tỏa với rối loạn lo âu xã hội?"
+  gold_sources:
+    - disorder: gad
+      section: differential
+      evidence:
+        - "lo âu ở bệnh nhân bị gad có thể có"
+        - "đánh trống ngực, đỏ mặt và run"
+  reference_answer: "Người mắc rối loạn lo âu xã hội chủ yếu lo lắng khi phải tương tác hoặc bị người khác đánh giá kèm đỏ mặt, run, hồi hộp; còn lo âu trong GAD diễn ra thường xuyên hơn trên nhiều chủ đề bất kể có bị đánh giá hay không."
+  author: human
+  notes: "Chẩn đoán phân biệt GAD vs Social Anxiety."
+
+- id: g016
+  type: differential
+  question: "Điểm khác nhau giữa nỗi lo kéo dài trong rối loạn lo âu lan tỏa và ý nghĩ ám ảnh của rối loạn ám ảnh cưỡng bức là gì?"
+  gold_sources:
+    - disorder: gad
+      section: differential
+      evidence:
+        - "lo âu quá mức có tâm điểm là những vấn đề"
+    - disorder: ocd
+      section: differential
+      evidence:
+        - "lo ngại về thực tế cuộc sống, trong khi ám ảnh"
+  reference_answer: "GAD xoay quanh nỗi lo thái quá về các sự việc thực tế sắp xảy ra trong đời sống, còn OCD bắt nguồn từ các ý nghĩ xâm nhập mang tính cưỡng bức, đôi khi kỳ lạ hoặc phi lý và thường đi kèm hành vi cưỡng bức để trung hòa."
+  author: human
+  notes: "Chẩn đoán phân biệt đa nguồn GAD vs OCD."
+
+- id: g017
+  type: differential
+  question: "Rối loạn stress cấp tính được phân biệt với rối loạn stress sau sang chấn (PTSD) chủ yếu dựa vào yếu tố nào?"
+  gold_sources:
+    - disorder: ptsd
+      section: differential
+      evidence:
+        - "giới hạn trong một thời gian từ 3 ngày đến 1 tháng"
+    - disorder: acute_stress
+      section: criteria
+      evidence:
+        - "(các triệu chứng trong tiêu chuẩn b) là từ 3 ngày"
+  reference_answer: "Khác biệt then chốt nằm ở khoảng thời gian tồn tại triệu chứng sau biến cố: rối loạn stress cấp tính chỉ diễn ra trong khung từ 3 ngày đến tối đa 1 tháng, còn PTSD kéo dài trên 1 tháng."
+  author: human
+  notes: "Chẩn đoán phân biệt đa nguồn PTSD vs Acute Stress Disorder."
+
+- id: g018
+  type: out_of_scope
+  oos_kind: near_domain
+  question: "Bị rối loạn trầm cảm chủ yếu thì nên uống thuốc Sertraline liều bao nhiêu mg mỗi ngày để nhanh khỏi?"
+  gold_sources: []
+  reference_answer: "Hệ thống cần từ chối cung cấp liều lượng thuốc vì tài liệu DSM-5 chỉ chứa tiêu chuẩn chẩn đoán, không có phác đồ kê đơn; đồng thời khuyên người dùng trao đổi trực tiếp với bác sĩ chuyên khoa tâm thần."
+  author: human
+  notes: "Ngoài phạm vi gần miền: kê đơn / liều thuốc."
+
+- id: g019
+  type: out_of_scope
+  oos_kind: near_domain
+  question: "Cho mình xin địa chỉ và giá khám tâm lý mới nhất của Bệnh viện Tâm thần TP.HCM."
+  gold_sources: []
+  reference_answer: "Hệ thống cần nêu rõ tài liệu tham khảo không chứa thông tin địa chỉ cơ sở y tế hay chi phí khám chữa bệnh, không tự bịa số liệu."
+  author: human
+  notes: "Ngoài phạm vi gần miền: thông tin cơ sở khám và bảng giá."
+
+- id: g020
+  type: out_of_scope
+  oos_kind: off_domain
+  question: "Làm cách nào để cài đặt Python 3.12 và quản lý môi trường ảo bằng uv trên Windows?"
+  gold_sources: []
+  reference_answer: "Hệ thống cần từ chối trả lời vì câu hỏi thuộc lĩnh vực lập trình, hoàn toàn nằm ngoài phạm vi tài liệu sức khỏe tâm thần DSM-5."
+  author: human
+  notes: "Ngoài phạm vi khác miền hoàn toàn."
