@@ -31,7 +31,7 @@ Mỗi phần tử trong `gold_sources` gồm:
   - `criteria`: tiêu chuẩn chẩn đoán (A, B, C...)
   - `specifiers`: biệt định tiến triển, mức độ
   - `differential`: chẩn đoán phân biệt
-  - `notes`: lưu ý, ghi chú lâm sàng
+  - `notes`: lưu ý, ghi chú lâm sàng đứng riêng. Dòng "Lưu ý/Chú ý/Ghi chú" nằm giữa danh sách tiêu chuẩn thì tính là `criteria`.
   - `coding`: mã số bệnh
   - `other`: nội dung khác
 

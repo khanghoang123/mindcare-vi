@@ -6,7 +6,7 @@
       section: criteria
       evidence:
         - "giảm sút rõ ràng các thích thú/sở thích"
-        - "triệu chứng sau được biểu hiện trong thời gian 2 tuần"
+        - "năm (hoặc hơn) trong số các triệu chứng sau được biểu hiện trong thời gian 2 tuần"
   reference_answer: "Cần có ít nhất 5 triệu chứng tồn tại trong vòng 2 tuần, trong đó bắt buộc có khí sắc giảm hoặc mất hứng thú rõ rệt, gây suy giảm hoạt động thường ngày và không do chất hay bệnh cơ thể."
   author: human
   notes: "Câu tra cứu tiêu chuẩn cốt lõi của MDD."
@@ -87,7 +87,7 @@
       evidence:
         - "cảm giác buồn hoặc cảm xúc trống rỗng"
         - "tự khiển trách hoặc kết tội liên quan"
-  reference_answer: "Các biểu hiện kéo dài gần ba tuần như tâm trạng chùng xuống, mất hứng thú hoàn toàn, kiệt sức và tự trách bản thân quá mức tương đồng với nhóm tiêu chuẩn của rối loạn trầm cảm chủ yếu; cần được bác sĩ chuyên khoa thăm khám trực tiếp."
+  reference_answer: "Các biểu hiện kéo dài gần ba tuần như tâm trạng chùng xuống, mất hứng thú hoàn toàn, kiệt sức và tự trách bản thân quá mức tương đồng với nhóm tiêu chuẩn của rối loạn trầm cảm chủ yếu."
   author: human
   notes: "Lời kể đời thường hướng tới MDD. Chương lưỡng cực (tr. 28, 30-31) chép lại gần nguyên văn tiêu chuẩn giai đoạn trầm cảm; chunk ở đó bị tính là không liên quan dù nội dung gần đúng."
 
@@ -115,7 +115,7 @@
         - "đánh trống ngực, tim đập mạnh, nhịp tim nhanh"
         - "sợ mất kiểm soát hoặc phát điên"
         - "lo lắng dai dẳng về các cơn hoảng sợ tiếp theo"
-  reference_answer: "Những đợt tim đập dồn dập, khó thở, toát mồ hôi và cảm giác hoảng loạn bùng phát bất ngờ kèm nỗi lo cơn tiếp theo tái diễn rất gần với biểu hiện của rối loạn hoảng sợ; nên đi khám để loại trừ nguyên nhân tim mạch và được đánh giá chuẩn."
+  reference_answer: "Những đợt tim đập dồn dập, khó thở, toát mồ hôi và cảm giác hoảng loạn bùng phát bất ngờ kèm nỗi lo cơn tiếp theo tái diễn rất gần với biểu hiện của rối loạn hoảng sợ."
   author: human
   notes: "Lời kể đời thường hướng tới Panic Disorder."
 
@@ -262,3 +262,1336 @@
   reference_answer: "Hệ thống cần từ chối trả lời vì câu hỏi thuộc lĩnh vực lập trình, hoàn toàn nằm ngoài phạm vi tài liệu sức khỏe tâm thần DSM-5."
   author: human
   notes: "Ngoài phạm vi khác miền hoàn toàn."
+
+- id: g021
+  type: lookup
+  question: "Để chẩn đoán rối loạn phổ tự kỉ, trẻ cần biểu hiện bao nhiêu tiêu chí thuộc nhóm hành vi thu hẹp, lặp lại và những ví dụ điển hình nào được nêu?"
+  gold_sources:
+    - disorder: autism
+      section: criteria
+      evidence:
+        - "được thể hiện qua ít nhất là 2 trong số những điều sau"
+        - "xếp hàng đồ chơi hoặc lật đồ vật, nhại lời"
+        - "đi một đường, ăn một món hằng ngày"
+  reference_answer: "Cần có ít nhất 2 biểu hiện thuộc nhóm hành vi, hứng thú hoặc hoạt động thu hẹp lặp lại, chẳng hạn vận động định hình, xếp hàng đồ chơi, nhại lời, hoặc bám chặt lịch trình rập khuôn như chỉ đi một đường hay ăn một món mỗi ngày."
+  author: human
+  notes: "Tra cứu tiêu chuẩn B của rối loạn phổ tự kỉ."
+
+- id: g022
+  type: lookup
+  question: "Ngưỡng số lượng triệu chứng giảm chú ý hoặc tăng động để chẩn đoán ADHD khác nhau thế nào giữa trẻ em và người từ 17 tuổi trở lên, và mốc tuổi khởi phát là bao nhiêu?"
+  gold_sources:
+    - disorder: adhd
+      section: criteria
+      evidence:
+        - "giảm chú ý: có ít nhất 6 triệu chứng"
+        - "tăng động, xung động, giảm chú ý xuất hiện trước 12 tuổi"
+        - "ít nhất 5 triệu chứng cần được đáp ứng: a. thường không thể chú ý"
+  reference_answer: "Trẻ em cần tối thiểu 6 triệu chứng giảm chú ý hoặc tăng động - xung động kéo dài ít nhất 6 tháng, trong khi vị thành niên lớn và người trưởng thành từ 17 tuổi trở lên chỉ cần tối thiểu 5 triệu chứng; các biểu hiện phải xuất hiện trước 12 tuổi ở từ 2 hoàn cảnh trở lên."
+  author: human
+  notes: "Tra cứu tiêu chuẩn A-C của ADHD."
+
+- id: g023
+  type: lookup
+  question: "Rối loạn tăng động/giảm chú ý (ADHD) có những dạng biệt định biểu hiện chính nào dựa trên 6 tháng gần nhất?"
+  gold_sources:
+    - disorder: adhd
+      section: specifiers
+      evidence:
+        - "biểu hiện kết hợp: nếu trong 6 tháng qua"
+        - "giảm chú ý biểu hiện ưu thế: nếu trong 6 tháng qua"
+        - "tăng động biểu hiện ưu thế: nếu trong 6 tháng qua"
+  reference_answer: "ADHD được phân biệt thành 3 dạng biểu hiện trong 6 tháng qua: biểu hiện kết hợp (đáp ứng cả giảm chú ý lẫn tăng động), giảm chú ý biểu hiện ưu thế (chỉ đủ tiêu chuẩn A1) và tăng động biểu hiện ưu thế (chỉ đủ tiêu chuẩn A2)."
+  author: human
+  notes: "Tra cứu mục biệt định của ADHD."
+
+- id: g024
+  type: lookup
+  question: "Thời gian kéo dài tối thiểu và tối đa của rối loạn loạn thần ngắn là bao lâu, và mức độ hồi phục sau đợt bệnh được quy định thế nào?"
+  gold_sources:
+    - disorder: brief_psychotic
+      section: criteria
+      evidence:
+        - "độ dài của rối loạn ít nhất là 1 ngày nhưng ít hơn 1 tháng"
+        - "trở lại mức độ như trước khi bị bệnh"
+  reference_answer: "Rối loạn loạn thần ngắn kéo dài ít nhất 1 ngày nhưng dưới 1 tháng với tối thiểu một triệu chứng loạn thần chính, và sau đợt bệnh các chức năng của người bệnh hồi phục hoàn toàn về mức trước khi phát bệnh."
+  author: human
+  notes: "Tra cứu tiêu chuẩn A-B của rối loạn loạn thần ngắn."
+
+- id: g025
+  type: lookup
+  question: "Tiêu chuẩn chẩn đoán tâm thần phân liệt quy định tổng thời gian bệnh kéo dài tối thiểu bao lâu và gồm những nhóm triệu chứng cốt lõi nào?"
+  gold_sources:
+    - disorder: schizophrenia
+      section: criteria
+      evidence:
+        - "biểu hiện cảm xúc giảm hoặc giảm, mất ý chí"
+        - "của rối loạn kéo dài liên tục ít nhất 6 tháng"
+  reference_answer: "Các biểu hiện của tâm thần phân liệt phải kéo dài liên tục ít nhất 6 tháng, trong đó có tối thiểu 1 tháng giai đoạn cấp với từ 2 triệu chứng trở lên (hoang tưởng, ảo giác, ngôn ngữ thanh xuân, hành vi thanh xuân/căng trương lực, triệu chứng âm tính) và bắt buộc có ít nhất một trong ba triệu chứng đầu."
+  author: human
+  notes: "Tra cứu tiêu chuẩn A và C của tâm thần phân liệt."
+
+- id: g026
+  type: lookup
+  question: "Trong rối loạn cảm xúc phân liệt, thời gian xuất hiện hoang tưởng hoặc ảo giác khi không có triệu chứng rối loạn khí sắc phải kéo dài ít nhất bao lâu?"
+  gold_sources:
+    - disorder: schizoaffective
+      section: criteria
+      evidence:
+        - "có một pha rối loạn khí sắc chủ yếu"
+        - "có các hoang tưởng, ảo giác kéo dài ít nhất 2 tuần"
+        - "không có một triệu chứng rối loạn cảm xúc nào rõ ràng"
+  reference_answer: "Bên cạnh giai đoạn bệnh liên tục có đồng thời pha rối loạn khí sắc chủ yếu và tiêu chuẩn A của tâm thần phân liệt, người bệnh phải có hoang tưởng hoặc ảo giác kéo dài ít nhất 2 tuần ở thời điểm không có triệu chứng rối loạn cảm xúc rõ ràng."
+  author: human
+  notes: "Tra cứu tiêu chuẩn A-B của rối loạn cảm xúc phân liệt."
+
+- id: g027
+  type: lookup
+  question: "Giai đoạn hưng cảm trong rối loạn lưỡng cực I cần kéo dài tối thiểu bao lâu và mức độ ảnh hưởng đến chức năng được mô tả ra sao?"
+  gold_sources:
+    - disorder: bipolar_1
+      section: criteria
+      evidence:
+        - "kéo dài ít nhất một tuần (hoặc kéo dài bất kỳ"
+        - "đủ nặng để gây suy giảm rõ rệt đến chức năng xã hội"
+        - "cần vào viện điều trị để ngăn ngừa làm hại"
+  reference_answer: "Giai đoạn hưng cảm phải kéo dài ít nhất 1 tuần (hoặc bất kỳ thời lượng nào nếu cần nhập viện), đi kèm ít nhất 3 triệu chứng đặc trưng (4 nếu khí sắc chỉ kích thích) và đủ nặng để làm suy giảm rõ chức năng xã hội, nghề nghiệp, cần nhập viện hoặc có yếu tố loạn thần."
+  author: human
+  notes: "Tra cứu tiêu chuẩn A-C giai đoạn hưng cảm của Bipolar I."
+
+- id: g028
+  type: lookup
+  question: "Để chẩn đoán rối loạn lưỡng cực II cần có những giai đoạn nào và tiêu chuẩn thời gian của giai đoạn hưng cảm nhẹ là bao nhiêu?"
+  gold_sources:
+    - disorder: bipolar_2
+      section: criteria
+      evidence:
+        - "kéo dài ít 4 ngày liên tục và tồn tại hầu hết"
+        - "hưng cảm nhẹ ở trên) và ít nhất một giai đoạn trầm cảm chủ yếu"
+        - "chưa bao giờ có một giai đoạn hưng cảm"
+  reference_answer: "Rối loạn lưỡng cực II yêu cầu có ít nhất một giai đoạn hưng cảm nhẹ (kéo dài tối thiểu 4 ngày liên tục) và ít nhất một giai đoạn trầm cảm chủ yếu, đồng thời người bệnh chưa từng có giai đoạn hưng cảm thực thụ."
+  author: human
+  notes: "Tra cứu tiêu chuẩn chẩn đoán của Bipolar II."
+
+- id: g029
+  type: lookup
+  question: "Rối loạn khí sắc chu kì yêu cầu thời gian biểu hiện tối thiểu ở người lớn và trẻ em là bao lâu, với khoảng trống không triệu chứng tối đa mấy tháng?"
+  gold_sources:
+    - disorder: cyclothymic
+      section: criteria
+      evidence:
+        - "thời gian ít nhất 2 năm, (đối với trẻ em hoặc vị thành niên ít nhất là 1 năm"
+        - "triệu chứng hưng cảm nhẹ nhưng chưa đáp ứng tiêu chuẩn"
+        - "không bao giờ thiếu các triệu chứng trong tiêu chuẩn a cho một giai đoạn hơn 2 tháng"
+  reference_answer: "Các đợt triệu chứng hưng cảm nhẹ và trầm cảm dưới ngưỡng phải tồn tại ít nhất 2 năm ở người lớn (hoặc 1 năm ở trẻ em và vị thành niên), trong đó không có giai đoạn nào vắng triệu chứng liên tục quá 2 tháng."
+  author: human
+  notes: "Tra cứu tiêu chuẩn A-B của rối loạn khí sắc chu kì."
+
+- id: g030
+  type: lookup
+  question: "Rối loạn điều chỉnh khí sắc (DMDD) quy định tần suất các cơn bùng nổ, thời gian kéo dài tối thiểu và tuổi khởi phát của triệu chứng như thế nào?"
+  gold_sources:
+    - disorder: dmdd
+      section: criteria
+      evidence:
+        - "cơn bùng nổ xuất hiện trung bình khoảng 3 lần"
+        - "tiêu chuẩn a-d kéo dài ít nhất 12 tháng"
+        - "khởi phát trước 10 tuổi"
+  reference_answer: "Các cơn bùng nổ cảm xúc nghiêm trọng xuất hiện trung bình từ 3 lần mỗi tuần kèm khí sắc cáu kỉnh giữa các cơn, kéo dài tối thiểu 12 tháng (không vắng quá 3 tháng liên tục), và các triệu chứng phải khởi phát trước 10 tuổi."
+  author: human
+  notes: "Tra cứu tiêu chuẩn C, E, H của DMDD. Không hỏi tiêu chuẩn G vì tài liệu dịch sai: ghi 'chẩn đoán lần đầu được đưa ra trước 6 tuổi hoặc sau 18 tuổi', trong khi DSM-5 quy định không chẩn đoán lần đầu trước 6 tuổi hoặc sau 18 tuổi."
+
+- id: g031
+  type: lookup
+  question: "Rối loạn cảm xúc tiền kinh nguyệt yêu cầu tối thiểu bao nhiêu triệu chứng, diễn tiến theo chu kì kinh nguyệt ra sao và phải theo dõi ít nhất mấy chu kì để khẳng định?"
+  gold_sources:
+    - disorder: pmdd
+      section: criteria
+      evidence:
+        - "ít nhất có 5 triệu chứng xuất hiện trong tuần cuối của chu kì"
+        - "khá lên trong vài ngày sau khi hành kinh"
+        - "theo dõi liên tục hằng ngày trong ít nhất là 2 chu kì"
+  reference_answer: "Cần ít nhất 5 triệu chứng xuất hiện trong tuần cuối trước hành kinh, giảm dần vài ngày sau khi hành kinh và gần như hết ở tuần kế tiếp; tiêu chuẩn này phải được xác nhận qua theo dõi hằng ngày tối thiểu 2 chu kì liên tiếp."
+  author: human
+  notes: "Tra cứu tiêu chuẩn A và F của PMDD."
+
+- id: g032
+  type: lookup
+  question: "Rối loạn lo âu chia tách yêu cầu thời gian kéo dài bao lâu ở trẻ em so với người lớn và cần tối thiểu mấy triệu chứng?"
+  gold_sources:
+    - disorder: separation_anxiety
+      section: criteria
+      evidence:
+        - "phải có ít nhất 3 trong số các triệu chứng dưới đây"
+        - "kéo dài ít nhất là 4 tuần ở trẻ emvà vị thành niên"
+        - "điển hình trong 6 tháng hoặc dài hơn ở người lớn"
+  reference_answer: "Người bệnh cần có ít nhất 3 triệu chứng sợ hãi, lo lắng quá mức về việc xa rời người gắn bó chủ yếu, kéo dài tối thiểu 4 tuần ở trẻ em và vị thành niên hoặc điển hình từ 6 tháng trở lên ở người lớn."
+  author: human
+  notes: "Tra cứu tiêu chuẩn A và B của rối loạn lo âu chia tách."
+
+- id: g033
+  type: lookup
+  question: "Ám ảnh sợ chuyên biệt bao gồm những dạng đối tượng thường gặp nào và thời gian kéo dài tối thiểu để chẩn đoán là bao nhiêu?"
+  gold_sources:
+    - disorder: specific_phobia
+      section: criteria
+      evidence:
+        - "đi máy bay, sợ độ cao, sợ động vật, sợ tiêm thuốc"
+        - "kích thích gây sợ hãi và lo âu ngay lập tức"
+        - "sợ hãi, lo âu, né tránh dai dẳng, kéo dài ít nhất 6 tháng"
+  reference_answer: "Ám ảnh sợ chuyên biệt là nỗi sợ dữ dội xuất hiện gần như ngay lập tức trước đối tượng hoặc tình huống cụ thể như độ cao, đi máy bay, động vật, tiêm thuốc hay máu, không tương xứng với nguy hiểm thực tế và kéo dài ít nhất 6 tháng."
+  author: human
+  notes: "Tra cứu tiêu chuẩn A, B, E của ám ảnh sợ chuyên biệt."
+
+- id: g034
+  type: lookup
+  question: "Ở trẻ em, DSM-5 lưu ý những điểm đặc thù nào về hoàn cảnh và cách biểu hiện của rối loạn lo âu xã hội?"
+  gold_sources:
+    - disorder: social_anxiety
+      section: criteria
+      evidence:
+        - "phải xảy ra trong các tình huống cùng lứa tuổi"
+        - "thể hiện bằng cách khóc, ăn vạ, bất động, bám"
+  reference_answer: "Ở trẻ em, lo âu xã hội phải biểu hiện cả trong tương tác với bạn cùng lứa tuổi chứ không chỉ với người lớn, và có thể thể hiện qua khóc, ăn vạ, bất động, bám dính, thu mình hoặc không chịu nói chuyện."
+  author: human
+  notes: "Tra cứu lưu ý cho trẻ em trong tiêu chuẩn A và C của Social Anxiety."
+
+- id: g035
+  type: lookup
+  question: "Ám ảnh sợ khoảng trống đòi hỏi người bệnh sợ hãi ít nhất bao nhiêu trong 5 tình huống đặc trưng và vì lý do cốt lõi nào?"
+  gold_sources:
+    - disorder: agoraphobia
+      section: criteria
+      evidence:
+        - "rõ ràng về 2 (hoặc nhiều hơn) trong 5 tình huống"
+        - "ở không gian mở (ví dụ: bãi đỗ xe, chợ, cầu)"
+        - "khó thoát khỏi tình huống hoặc không có người giúp đỡ"
+  reference_answer: "Cần có nỗi sợ hoặc né tránh rõ rệt với ít nhất 2 trên 5 tình huống (phương tiện công cộng, không gian mở, không gian kín, xếp hàng/đám đông, ở một mình ngoài nhà) do lo ngại khó thoát thân hoặc không có người hỗ trợ nếu phát sinh triệu chứng mất kiểm soát."
+  author: human
+  notes: "Tra cứu tiêu chuẩn A-B của ám ảnh sợ khoảng trống."
+
+- id: g036
+  type: lookup
+  question: "Tiêu chuẩn chẩn đoán rối loạn ám ảnh dị hình mô tả mối bận tâm cốt lõi và những hành vi lặp lại đi kèm ra sao?"
+  gold_sources:
+    - disorder: bdd
+      section: criteria
+      evidence:
+        - "bận tâm với một vài khuyết tật nào đó trên cơ thể"
+        - "soi gương, chải chuốt, bóc da) hoặc hành vi tinh thần"
+        - "so sánh diện mạo của mình với người khác"
+  reference_answer: "Người bệnh bận tâm dai dẳng về một hay nhiều khuyết tật ngoại hình mà người khác không nhận thấy hoặc không để ý, kèm các hành vi lặp lại như soi gương, chải chuốt, bóc da hay so sánh diện mạo với người xung quanh."
+  author: human
+  notes: "Tra cứu tiêu chuẩn A-B của ám ảnh dị hình."
+
+- id: g037
+  type: lookup
+  question: "Rối loạn tích trữ được xác định bởi những khó khăn và hậu quả không gian sống đặc trưng nào?"
+  gold_sources:
+    - disorder: hoarding
+      section: criteria
+      evidence:
+        - "từ bỏ đồ dùng, vật dụng mặc dù chúng không còn"
+        - "dẫn đến dồn ứ và chiếm nhiều không gian sống"
+  reference_answer: "Đặc trưng của rối loạn tích trữ là khó khăn kéo dài khi phải vứt bỏ đồ vật dù không còn nhiều giá trị do nhu cầu giữ gìn và cảm giác đau khổ khi loại bỏ, khiến đồ đạc dồn ứ làm tắc nghẽn không gian sống."
+  author: human
+  notes: "Tra cứu tiêu chuẩn A-C của rối loạn tích trữ."
+
+- id: g038
+  type: lookup
+  question: "Rối loạn stress cấp đòi hỏi ít nhất bao nhiêu triệu chứng thuộc những nhóm nào và khung thời gian chẩn đoán là bao lâu?"
+  gold_sources:
+    - disorder: acute_stress
+      section: criteria
+      evidence:
+        - "sự hiện diện của 9 (hoặc nhiều hơn) các triệu chứng sau đây"
+        - "năm nhóm triệu chứng cơ bản: bị xâm nhập, cảm xúc tiêu cực"
+        - "kéo dài trong ít nhất 3 ngày và lên đến một tháng"
+  reference_answer: "Cần ít nhất 9 triệu chứng từ 5 nhóm (xâm nhập, cảm xúc tiêu cực, phân ly, né tránh, kích thích) khởi phát sau sang chấn và tồn tại trong khoảng từ 3 ngày đến tối đa 1 tháng."
+  author: human
+  notes: "Tra cứu tiêu chuẩn B-C của rối loạn stress cấp."
+
+- id: g039
+  type: lookup
+  question: "Các rối loạn thích ứng có quy định gì về thời điểm khởi phát sau tác nhân stress và giới hạn kéo dài khi tác nhân đã chấm dứt?"
+  gold_sources:
+    - disorder: adjustment
+      section: criteria
+      evidence:
+        - "một tác nhân gâysang chấn xác định xảy ra trong vòng 3 tháng"
+        - "tác nhân gây sang chấn hoặc hậu quả của nó đã chấm dứt"
+        - "các triệu chứng không kéo dài trên 6 tháng"
+  reference_answer: "Triệu chứng cảm xúc hoặc hành vi phải xuất hiện trong vòng 3 tháng kể từ khi có tác nhân gây stress xác định, và sau khi tác nhân hoặc hậu quả của nó chấm dứt thì triệu chứng không kéo dài quá 6 tháng."
+  author: human
+  notes: "Tra cứu tiêu chuẩn A và E của các rối loạn thích ứng."
+
+- id: g040
+  type: lookup
+  question: "Rối loạn giải thể nhân cách/giải thể thực tại phân biệt hai trải nghiệm này như thế nào và khả năng kiểm tra thực tại của người bệnh ra sao?"
+  gold_sources:
+    - disorder: depersonalization
+      section: criteria
+      evidence:
+        - "đứng ngoài những ý nghĩ, cảm xúc, cơ thể, hành động"
+        - "giống như trong mơ, mờ ảo, không có sự sống"
+        - "cá nhân vẫn còn khả năng kiểm tra thực tại"
+  reference_answer: "Giải thể nhân cách là cảm giác không thực hoặc tách rời như đứng ngoài suy nghĩ, cảm xúc và cơ thể mình; giải thể thực tại là cảm giác môi trường xung quanh mơ hồ, giống trong mơ; trong cả hai trạng thái người bệnh vẫn giữ được khả năng kiểm tra thực tại."
+  author: human
+  notes: "Tra cứu tiêu chuẩn A-B của rối loạn giải thể nhân cách/thực tại."
+
+- id: g041
+  type: lookup
+  question: "Tiêu chuẩn B và C của rối loạn triệu chứng cơ thể yêu cầu những biểu hiện nhận thức - hành vi nào và thời gian tồn tại bao lâu?"
+  gold_sources:
+    - disorder: somatic_symptom
+      section: criteria
+      evidence:
+        - "những ý nghĩ dai dẳng và không tương xứng về mức độ"
+        - "mất quá nhiều công sức và thời gian cho các triệu chứng"
+        - "vẫn kéo dài dai dẳng ở người bệnh (thường ít nhất 6 tháng"
+  reference_answer: "Ngoài triệu chứng cơ thể gây khó chịu, người bệnh phải có ít nhất một biểu hiện quá mức như suy nghĩ không tương xứng về mức độ nghiêm trọng, lo âu kéo dài về sức khỏe hoặc tốn quá nhiều thời gian, công sức; trạng thái này thường kéo dài ít nhất 6 tháng ngay cả khi từng triệu chứng cơ thể thay đổi."
+  author: human
+  notes: "Tra cứu tiêu chuẩn B-C của rối loạn triệu chứng cơ thể."
+
+- id: g042
+  type: lookup
+  question: "Rối loạn lo âu có bệnh kéo dài tối thiểu bao lâu và được chia thành hai loại biệt định hành vi chăm sóc y tế nào?"
+  gold_sources:
+    - disorder: illness_anxiety
+      section: criteria
+      evidence:
+        - "luôn lo lắng mình mắc 1 bệnh nghiêm trọng nào đó"
+        - "lo lắng này kéo dài ít nhất 6 tháng"
+    - disorder: illness_anxiety
+      section: specifiers
+      evidence:
+        - "loại tìm kiếm sự chăm sóc y tế"
+        - "loại trốn tránh sự chăm sóc y tế"
+  reference_answer: "Nỗi bận tâm sợ mắc bệnh nặng phải kéo dài ít nhất 6 tháng dù không có hoặc chỉ có triệu chứng cơ thể nhẹ, và được biệt định theo hai nhóm hành vi là loại tìm kiếm sự chăm sóc y tế và loại trốn tránh sự chăm sóc y tế."
+  author: human
+  notes: "Tra cứu tiêu chuẩn A, E và biệt định của rối loạn lo âu có bệnh."
+
+- id: g043
+  type: lookup
+  question: "Ba tiêu chuẩn chính để chẩn đoán chứng chán ăn tâm lý theo DSM-5 gồm những yếu tố nào?"
+  gold_sources:
+    - disorder: anorexia
+      section: criteria
+      evidence:
+        - "hạn chế năng lượng đầu vào dưới mức cần thiết"
+        - "lo sợ một cách căng thẳng tăng cân hoặc béo"
+        - "tính chất nghiêm trọng của việc nhẹ/thiếu cân"
+  reference_answer: "Chán ăn tâm lý được xác định bởi ba tiêu chuẩn: hạn chế năng lượng nạp vào khiến cân nặng thấp rõ rệt dưới mức tối thiểu bình thường, nỗi sợ tăng cân dữ dội dù đã nhẹ cân, và rối loạn cách nhìn nhận về cân nặng/hình dáng hoặc phủ nhận mức độ nghiêm trọng của tình trạng thiếu cân."
+  author: human
+  notes: "Tra cứu tiêu chuẩn A-C của chán ăn tâm lý."
+
+- id: g044
+  type: lookup
+  question: "Trong chứng ăn nhiều tâm lý (Bulimia), hành vi bù trừ gồm những dạng nào và tần suất tối thiểu để chẩn đoán là bao nhiêu?"
+  gold_sources:
+    - disorder: bulimia
+      section: criteria
+      evidence:
+        - "hành vi bù trừ không hợp lí nhằm ngăn ngừa tăng cân"
+        - "tự gây nôn, dùng thuốc tẩy, thuốc lợi tiểu"
+        - "hành vi bù trừ thường xuyên diễn ra, khoảng 1 lần/tuần"
+  reference_answer: "Các hành vi bù trừ không phù hợp nhằm tránh tăng cân bao gồm tự gây nôn, lạm dụng thuốc tẩy, thuốc lợi tiểu, các thuốc khác hoặc tập thể dục quá sức; cả ăn vô độ và hành vi bù trừ phải xuất hiện trung bình khoảng 1 lần mỗi tuần trong suốt 3 tháng."
+  author: human
+  notes: "Tra cứu tiêu chuẩn B-C của ăn nhiều tâm lý."
+
+- id: g045
+  type: lookup
+  question: "Rối loạn ăn vô độ yêu cầu đáp ứng tối thiểu mấy trong 5 đặc điểm ở tiêu chuẩn B và tần suất kéo dài bao lâu?"
+  gold_sources:
+    - disorder: binge_eating
+      section: criteria
+      evidence:
+        - "các giai đoạn ăn vô độ liên quan đến ít nhất 3"
+        - "ăn một mình vì cảm thấy ngượng nếu như ai đó"
+        - "ăn vô độ xuất hiện ít nhất 1 lần/tuần, kéo dài trong 3 tháng"
+  reference_answer: "Các cơn ăn vô độ phải đi kèm ít nhất 3 trong 5 đặc điểm (ăn rất nhanh, ăn đến đầy ứ, ăn nhiều dù không đói, ăn một mình vì ngượng, cảm thấy chán ghét hoặc ân hận sau ăn) và diễn ra ít nhất 1 lần mỗi tuần trong 3 tháng mà không kèm hành vi bù trừ."
+  author: human
+  notes: "Tra cứu tiêu chuẩn B và D của rối loạn ăn vô độ."
+
+- id: g046
+  type: lookup
+  question: "Chứng đái dầm có quy định gì về độ tuổi tối thiểu, tần suất và thời gian kéo dài để đạt ý nghĩa lâm sàng?"
+  gold_sources:
+    - disorder: enuresis
+      section: criteria
+      evidence:
+        - "đái dầm ít nhất 2 lần/tuần và kéo dài trong 3 tháng"
+        - "ít nhất là 5 tuổi (hoặc mức độ phát triển tương đương)"
+  reference_answer: "Chẩn đoán đái dầm áp dụng cho trẻ từ ít nhất 5 tuổi (hoặc mức phát triển tương đương), với tần suất đái ra giường hoặc quần áo tối thiểu 2 lần mỗi tuần trong 3 tháng liên tiếp hoặc gây đau khổ, suy giảm chức năng đáng kể."
+  author: human
+  notes: "Tra cứu tiêu chuẩn B-C của đái dầm."
+
+- id: g047
+  type: lookup
+  question: "Rối loạn ngủ nhiều yêu cầu thời lượng giấc ngủ chính ít nhất bao nhiêu giờ và tần suất xảy ra tối thiểu như thế nào?"
+  gold_sources:
+    - disorder: hypersomnolence
+      section: criteria
+      evidence:
+        - "giấc ngủ chính chỉ kéo dài ít nhất là 7 giờ"
+        - "tổng số các giấc ngủ nhiều hơn 9 giờ mỗi ngày"
+        - "ngủ quá nhiều xảy ra ít nhất 3 lần mỗi tuần"
+  reference_answer: "Người bệnh vẫn than phiền ngủ quá nhiều dù giấc ngủ chính đã kéo dài ít nhất 7 giờ (như ngủ gục nhiều lần trong ngày, tổng thời gian ngủ trên 9 giờ vẫn không sảng khoái hoặc khó tỉnh táo hẳn khi thức dậy), diễn ra tối thiểu 3 lần mỗi tuần trong ít nhất 3 tháng."
+  author: human
+  notes: "Tra cứu tiêu chuẩn A-B của rối loạn ngủ nhiều."
+
+- id: g048
+  type: lookup
+  question: "Tiêu chuẩn chẩn đoán xuất tinh sớm xác định mốc thời gian xuất tinh khoảng bao lâu và có áp dụng cứng cho hoạt động không theo đường âm đạo không?"
+  gold_sources:
+    - disorder: premature_ejaculation
+      section: criteria
+      evidence:
+        - "khoảng 1 phút sau khi thâm nhập vào âm đạo"
+        - "giao hợp không theo đường âm đạo, song tiêu chuẩn thời gian"
+  reference_answer: "Xuất tinh sớm xảy ra tái diễn khoảng 1 phút sau khi thâm nhập âm đạo và trước lúc mong muốn, kéo dài ít nhất 6 tháng; chẩn đoán vẫn áp dụng cho giao hợp không theo đường âm đạo nhưng không ấn định mốc thời gian cụ thể."
+  author: human
+  notes: "Tra cứu tiêu chuẩn A và ghi chú của xuất tinh sớm."
+
+- id: g049
+  type: lookup
+  question: "Rối loạn sử dụng rượu phân chia mức độ nhẹ, vừa và nặng theo số lượng triệu chứng như thế nào?"
+  gold_sources:
+    - disorder: alcohol_use
+      section: criteria
+      evidence:
+        - "uống rượu nhiều dẫn đến các triệu chứng lâm sàng"
+    - disorder: alcohol_use
+      section: specifiers
+      evidence:
+        - "305.50 nhẹ: có 2-3 triệu chứng"
+        - "303.90 vừa: có 4-5 triệu chứng"
+        - "303.90 nặng: có từ 6 triệu chứng trở lên"
+  reference_answer: "Để chẩn đoán cần ít nhất 2 triệu chứng trong vòng 12 tháng, trong đó mức độ nhẹ có 2–3 triệu chứng, mức độ vừa có 4–5 triệu chứng và mức độ nặng có từ 6 triệu chứng trở lên."
+  author: human
+  notes: "Tra cứu tiêu chuẩn A và biệt định mức độ của rối loạn sử dụng rượu."
+
+- id: g050
+  type: lookup
+  question: "Rối loạn chú ý và nhận thức trong hội chứng sảng có tốc độ khởi phát và đặc điểm biến thiên trong ngày như thế nào?"
+  gold_sources:
+    - disorder: delirium
+      section: criteria
+      evidence:
+        - "rối loạn chú ý (suy giảm khả năng định hướng, tập trung"
+        - "thường vài giờ tới vài ngày), biểu lộ sự thay đổi"
+        - "có xu hướng dao động mức độ trong ngày"
+  reference_answer: "Hội chứng sảng đặc trưng bởi rối loạn chú ý và nhận thức phát triển nhanh trong thời gian ngắn (thường vài giờ đến vài ngày), thay đổi rõ so với nền ban đầu và có xu hướng dao động mức độ nặng nhẹ trong suốt ngày."
+  author: human
+  notes: "Tra cứu tiêu chuẩn A-B của hội chứng sảng."
+
+- id: g051
+  type: lay_symptom
+  question: "Bé nhà mình 4 tuổi ít nhìn thẳng vào mắt bố mẹ khi được gọi tên, không thích chơi cùng bạn mà chỉ mê xếp thẳng hàng xe đồ chơi, hễ đổi đường đi học là bé khóc lóc dữ dội."
+  gold_sources:
+    - disorder: autism
+      section: criteria
+      evidence:
+        - "bất thường trong tiếp xúc ánh mắt và ngôn ngữ cơ thể"
+        - "xếp hàng đồ chơi hoặc lật đồ vật"
+        - "đau khổ quá mức với một thay đổi nhỏ"
+  reference_answer: "Việc hạn chế giao tiếp bằng ánh mắt và tương tác xã hội kèm hành vi lặp lại như xếp thẳng hàng đồ chơi, phản ứng gay gắt trước thay đổi nhỏ trong thói quen là các dấu hiệu thường thấy trong tiêu chuẩn rối loạn phổ tự kỉ."
+  author: human
+  notes: "Lời kể phụ huynh hướng tới rối loạn phổ tự kỉ."
+
+- id: g052
+  type: lay_symptom
+  question: "Từ nhỏ đến giờ mình làm việc gì cũng hay bỏ sót chi tiết nhỏ, bàn làm việc luôn bừa bộn, rất hay quên chìa khóa ví tiền và cứ ngồi họp lâu một chút là chân tay bứt rứt đứng ngồi không yên."
+  gold_sources:
+    - disorder: adhd
+      section: criteria
+      evidence:
+        - "bỏ qua hoặc quên các chi tiết, hoàn thành công việc"
+        - "ví, chìa khóa, kính mắt, điện thoại di động"
+        - "cử động tay, chân liên tục hoặc đứng ngồi không yên"
+  reference_answer: "Tình trạng khởi phát từ nhỏ với biểu hiện hay quên chi tiết, làm mất đồ dùng cần thiết, khó tổ chức sắp xếp và cảm giác bứt rứt không ngồi yên được phù hợp với nhóm dấu hiệu của rối loạn tăng động/giảm chú ý."
+  author: human
+  notes: "Lời kể người lớn hướng tới ADHD."
+
+- id: g053
+  type: lay_symptom
+  question: "Sau cú sốc mất người thân đột ngột, em gái mình bỗng nói năng lộn xộn chẳng ăn nhập gì và khẳng định có tiếng người thì thầm bên tai suốt gần hai tuần, nhưng sang tuần thứ tư thì em hoàn toàn tỉnh táo lại như cũ."
+  gold_sources:
+    - disorder: brief_psychotic
+      section: criteria
+      evidence:
+        - "độ dài của rối loạn ít nhất là 1 ngày nhưng ít hơn 1 tháng"
+        - "trở lại mức độ như trước khi bị bệnh"
+  reference_answer: "Các biểu hiện loạn thần cấp như lời nói lộn xộn và ảo thanh xuất hiện ngay sau biến cố lớn, kéo dài trong khung từ 1 ngày đến dưới 1 tháng rồi hồi phục hoàn toàn về mức nền tương ứng với rối loạn loạn thần ngắn."
+  author: human
+  notes: "Lời kể người thân hướng tới rối loạn loạn thần ngắn."
+
+- id: g054
+  type: lay_symptom
+  question: "Hơn tám tháng nay em trai mình cứ tin chắc hàng xóm gắn máy nghe lén theo dõi mình, hay nghe thấy giọng người chửi bới dù xung quanh chẳng có ai, bỏ bê tắm rửa và nghỉ hẳn công việc."
+  gold_sources:
+    - disorder: schizophrenia
+      section: criteria
+      evidence:
+        - "công việc, quan hệ giữa người và người hoặc tự chăm sóc"
+        - "của rối loạn kéo dài liên tục ít nhất 6 tháng"
+  reference_answer: "Các niềm tin sai lệch cố định, nghe thấy giọng nói không có thật kéo dài trên 6 tháng đi kèm suy giảm rõ khả năng làm việc và tự chăm sóc bản thân phù hợp với tiêu chuẩn của tâm thần phân liệt."
+  author: human
+  notes: "Lời kể người thân hướng tới tâm thần phân liệt."
+
+- id: g055
+  type: lay_symptom
+  question: "Chị mình vừa trải qua đợt chán nản sâu sắc kéo dài kèm nghe thấy tiếng nói kỳ lạ trong đầu, nhưng ngay cả khi tâm trạng chị đã bình thường trở lại thì suốt ba tuần liền chị vẫn tin có người đang điều khiển suy nghĩ của mình."
+  gold_sources:
+    - disorder: schizoaffective
+      section: criteria
+      evidence:
+        - "có một pha rối loạn khí sắc chủ yếu"
+        - "có các hoang tưởng, ảo giác kéo dài ít nhất 2 tuần"
+  reference_answer: "Sự xuất hiện đồng thời pha rối loạn khí sắc rõ rệt cùng triệu chứng loạn thần, sau đó vẫn còn hoang tưởng kéo dài từ 2 tuần trở lên khi khí sắc đã ổn định là đặc điểm gợi ý rối loạn cảm xúc phân liệt."
+  author: human
+  notes: "Lời kể người thân hướng tới rối loạn cảm xúc phân liệt."
+
+- id: g056
+  type: lay_symptom
+  question: "Mình hay rơi vào những đợt buồn rười rượi kéo dài hàng tuần, rồi thỉnh thoảng lại có 5 ngày liền thấy đầu óc cực kỳ hưng phấn, nói nhiều và làm việc hăng say hơn hẳn thường ngày nhưng chưa bao giờ nặng đến mức phải nhập viện."
+  gold_sources:
+    - disorder: bipolar_2
+      section: criteria
+      evidence:
+        - "kéo dài ít 4 ngày liên tục và tồn tại hầu hết"
+        - "ít nhất một giai đoạn hưng cảm nhẹ (tiêu chuẩn a-f"
+        - "chưa bao giờ có một giai đoạn hưng cảm"
+  reference_answer: "Sự xen kẽ giữa các giai đoạn trầm cảm rõ rệt và những đợt khí sắc nâng cao kéo dài trên 4 ngày nhưng không quá nặng để nhập viện hay gây loạn thần phù hợp với mô tả của rối loạn lưỡng cực II."
+  author: human
+  notes: "Lời kể đời thường hướng tới Bipolar II."
+
+- id: g057
+  type: lay_symptom
+  question: "Gần ba năm nay tâm trạng của mình cứ lên xuống thất thường liên miên, lúc thì hăng hái nói nhiều vài hôm, lúc lại chùng xuống chán nản nhẹ, không bao giờ ổn định yên ả được quá hai tháng nhưng cũng chưa lần nào quá nặng."
+  gold_sources:
+    - disorder: cyclothymic
+      section: criteria
+      evidence:
+        - "thời gian ít nhất 2 năm, (đối với trẻ em hoặc vị thành niên ít nhất là 1 năm"
+        - "không đủ thoả mãn các tiêu chuẩn cho một giai đoạn trầm cảm"
+        - "không bao giờ thiếu các triệu chứng trong tiêu chuẩn a cho một giai đoạn hơn 2 tháng"
+  reference_answer: "Tình trạng khí sắc lên xuống mạn tính kéo dài từ 2 năm trở lên với các đợt nâng cao và chùng xuống dưới ngưỡng nặng, không lúc nào ổn định quá 2 tháng, tương đồng với tiêu chuẩn rối loạn khí sắc chu kì."
+  author: human
+  notes: "Lời kể đời thường hướng tới rối loạn khí sắc chu kì."
+
+- id: g058
+  type: lay_symptom
+  question: "Con trai mình 9 tuổi suốt hơn một năm nay tuần nào cũng 4-5 lần la hét đập phá đồ đạc chỉ vì chuyện vặt, mà giữa các cơn nổi nóng đó lúc nào cháu cũng cáu bẳn khó chịu từ nhà đến trường."
+  gold_sources:
+    - disorder: dmdd
+      section: criteria
+      evidence:
+        - "xâm hại người khác hoặc phá hoại tài sản"
+        - "cơn bùng nổ xuất hiện trung bình khoảng 3 lần"
+        - "giữa 2 lần bùng nổ, khí sắc thường là trạng thái kích thích"
+  reference_answer: "Các cơn bùng nổ giận dữ nghiêm trọng xảy ra trên 3 lần mỗi tuần kèm nền tâm trạng cáu bẳn kéo dài suốt hơn 12 tháng ở cả nhà và trường là dấu hiệu phù hợp với tiêu chuẩn rối loạn điều chỉnh khí sắc ở trẻ em."
+  author: human
+  notes: "Lời kể phụ huynh hướng tới DMDD."
+
+- id: g059
+  type: lay_symptom
+  question: "Gần một tháng nay mình sụt gần bốn cân dù chẳng ăn kiêng gì, đêm nằm trằn trọc không ngủ được, đi làm đầu óc cứ mờ mịt không quyết nổi việc nhỏ và chẳng còn hứng thú gặp bạn bè."
+  gold_sources:
+    - disorder: mdd
+      section: criteria
+      evidence:
+        - "giảm cân rõ ràng, cả khi không ăn kiêng"
+        - "tập trung chú ý hoặc khó đưa ra quyết định"
+  reference_answer: "Sụt cân không chủ ý, rối loạn giấc ngủ, suy giảm tập trung và khó ra quyết định kèm mất hứng thú kéo dài gần một tháng phù hợp với nhiều tiêu chuẩn của giai đoạn trầm cảm chủ yếu."
+  author: human
+  notes: "Lời kể đời thường hướng tới MDD (nhấn mạnh sụt cân và giảm tập trung)."
+
+- id: g060
+  type: lay_symptom
+  question: "Gần ba năm trở lại đây mình lúc nào cũng thấy lòng nặng trĩu, ăn uống kém ngon, người hay mệt rũ, mất tự tin và cảm thấy tương lai chẳng có gì sáng sủa, hiếm khi nào thấy nhẹ nhõm quá một tháng."
+  gold_sources:
+    - disorder: pdd
+      section: criteria
+      evidence:
+        - "nhiều ngày có hơn là ngày không, được bệnh nhân nhận thấy"
+        - "giảm cảm giác ngon miệng hoặc ăn quá nhiều"
+        - "giảm khả năng tập trung hoặc khó quyết định"
+  reference_answer: "Tâm trạng u uất dai dẳng kéo dài trên 2 năm kèm kém ăn, mệt mỏi, giảm tự tin và cảm giác bi quan mà không có khoảng thuyên giảm quá 2 tháng tương ứng với rối loạn trầm cảm dai dẳng (loạn khí sắc)."
+  author: human
+  notes: "Lời kể đời thường hướng tới PDD."
+
+- id: g061
+  type: lay_symptom
+  question: "Cứ trước kỳ đèn đỏ khoảng một tuần là tính khí mình thay đổi hẳn, dễ bật khóc, cáu gắt với chồng con, ngực căng tức và thèm đồ ngọt dữ dội, nhưng sau khi ra kinh vài hôm thì mọi thứ lại biến mất."
+  gold_sources:
+    - disorder: pmdd
+      section: criteria
+      evidence:
+        - "xuất hiện trong tuần cuối của chu kì"
+        - "đột nhiên cảm thấy buồn, tăng nhạy cảm với những từ chối"
+        - "vú bị mềm nhẽo hoặc căng lên"
+  reference_answer: "Sự xuất hiện lặp lại của dao động cảm xúc, cáu gắt, thèm ăn và căng tức ngực trong tuần cuối trước hành kinh rồi thuyên giảm nhanh sau khi hành kinh gợi ý rối loạn cảm xúc tiền kinh nguyệt; cần theo dõi nhật ký tối thiểu 2 chu kì."
+  author: human
+  notes: "Lời kể đời thường hướng tới PMDD."
+
+- id: g062
+  type: lay_symptom
+  question: "Con gái mình 7 tuổi suốt hai tháng nay sáng nào đến giờ đi học cũng kêu đau bụng buồn nôn để xin ở nhà, buổi tối nhất định không chịu ngủ riêng và hay mơ thấy mẹ gặp tai nạn không về nữa."
+  gold_sources:
+    - disorder: separation_anxiety
+      section: criteria
+      evidence:
+        - "từ chối một cách dai dẳng đi khỏi nhà để đi học"
+        - "thường xuyên có ác mộng với chủ đề chia tách"
+        - "đau đầu, đau dạ dày, buồn nôn, nôn) khi bị hoặc sắp bị chia tách"
+  reference_answer: "Việc từ chối đến trường, không chịu ngủ riêng, hay gặp ác mộng về việc mất người thân và than phiền đau bụng, buồn nôn kéo dài trên 4 tuần ở trẻ phù hợp với mô tả của rối loạn lo âu chia tách."
+  author: human
+  notes: "Lời kể phụ huynh hướng tới rối loạn lo âu chia tách."
+
+- id: g063
+  type: lay_symptom
+  question: "Mấy năm nay mình sợ đi máy bay kinh khủng, cứ nghĩ đến cảnh lên khoang là tim đập mạnh và toát mồ hôi nên mình toàn từ chối mọi chuyến công tác xa bằng đường hàng không."
+  gold_sources:
+    - disorder: specific_phobia
+      section: criteria
+      evidence:
+        - "đi máy bay, sợ độ cao, sợ động vật, sợ tiêm thuốc"
+        - "không tương xứng với sự nguy hiểm thực sự của đối tượng"
+  reference_answer: "Nỗi sợ mãnh liệt bùng phát trước một tình huống cụ thể như đi máy bay, vượt xa mức nguy hiểm thực tế, kéo dài nhiều năm và gây né tránh ảnh hưởng công việc tương ứng với ám ảnh sợ chuyên biệt."
+  author: human
+  notes: "Lời kể đời thường hướng tới ám ảnh sợ chuyên biệt."
+
+- id: g064
+  type: lay_symptom
+  question: "Mình rất ngại đi ăn tiệc công ty hay trò chuyện với người mới quen vì lúc nào cũng thấy mọi người đang dò xét, chỉ sợ tay run làm rơi đũa rồi bị chê cười nên suốt cả năm nay mình toàn từ chối mọi lời mời."
+  gold_sources:
+    - disorder: social_anxiety
+      section: criteria
+      evidence:
+        - "cuộc trò chuyện, gặp gỡ những người không quen), bị quan sát"
+        - "là nhục nhã hoặc lúng túng; sẽ dẫn đến sự từ chối"
+  reference_answer: "Sự lo lắng kéo dài trên 6 tháng về việc bị người khác quan sát, đánh giá hay chê cười khi trò chuyện hoặc ăn uống nơi đông người dẫn đến né tránh giao tiếp phù hợp với tiêu chuẩn rối loạn lo âu xã hội."
+  author: human
+  notes: "Lời kể đời thường hướng tới lo âu xã hội (tình huống ăn uống/trò chuyện)."
+
+- id: g065
+  type: lay_symptom
+  question: "Hai tháng nay mình bị ba lần đang đi bộ bình thường bỗng tức ngực, chóng mặt muốn xỉu, tay chân tê rần và cảm giác như mọi thứ xung quanh không thật, khiến giờ mình chẳng dám tập thể dục nữa vì sợ lên cơn."
+  gold_sources:
+    - disorder: panic
+      section: criteria
+      evidence:
+        - "cảm giác chóng mặt, đứng không vững hoặc ngất xỉu"
+        - "dị cảm (tê bì hoặc ngứa)"
+        - "tránh tập thể dục hay tránh tình huống không quen thuộc"
+  reference_answer: "Các đợt tái diễn đột ngột gồm tức ngực, chóng mặt, tê bì, cảm giác không thực kèm thay đổi hành vi né tránh tập thể dục kéo dài trên một tháng tương ứng với rối loạn hoảng sợ."
+  author: human
+  notes: "Lời kể đời thường hướng tới Panic Disorder (nhóm triệu chứng khác g009)."
+
+- id: g066
+  type: lay_symptom
+  question: "Gần một năm nay mình không dám đi xe buýt, đi siêu thị hay đứng xếp hàng nơi đông người một mình vì sợ nhỡ trong lúc đó bị choáng váng mà không chạy ra ngoài kịp hoặc chẳng ai giúp."
+  gold_sources:
+    - disorder: agoraphobia
+      section: criteria
+      evidence:
+        - "sử dụng giao thông công cộng (ví dụ: ô tô, xe bus"
+        - "xếp hàng hoặc trong 1 đám đông"
+        - "khó thoát khỏi tình huống hoặc không có người giúp đỡ"
+  reference_answer: "Việc né tránh nhiều tình huống như đi xe buýt, chỗ đông người hay ra ngoài một mình kéo dài trên 6 tháng vì lo khó thoát thân hoặc không có người giúp đỡ phù hợp với tiêu chuẩn ám ảnh sợ khoảng trống."
+  author: human
+  notes: "Lời kể đời thường hướng tới ám ảnh sợ khoảng trống."
+
+- id: g067
+  type: lay_symptom
+  question: "Gần một năm nay chuyện tiền nong, sức khỏe bố mẹ đến việc học của con cái cứ xoay mòng mòng trong đầu mình cả ngày, đầu óc hay trống rỗng khó tập trung và tối nào cũng trằn trọc khó ngủ."
+  gold_sources:
+    - disorder: gad
+      section: criteria
+      evidence:
+        - "tập trung vào một số sự kiện hoặc hoạt động (như công việc"
+        - "khó tập trung chú ý hoặc trí nhớ trống rỗng"
+        - "khó vào giấc ngủ, khó giữ giấc ngủ, khó chịu khi thức giấc"
+  reference_answer: "Nỗi lo âu kéo dài trên 6 tháng xoay quanh nhiều sự kiện đời sống khó kiểm soát kèm giảm tập trung, đầu óc trống rỗng và rối loạn giấc ngủ tương đồng với biểu hiện của rối loạn lo âu lan tỏa."
+  author: human
+  notes: "Lời kể đời thường hướng tới GAD (nhóm triệu chứng tập trung/giấc ngủ)."
+
+- id: g068
+  type: lay_symptom
+  question: "Mỗi tối trước khi đi ngủ mình phải ra kiểm tra khóa cửa và van bếp ga hàng chục lần rồi đếm nhẩm trong đầu đúng số chẵn mới yên tâm, hôm nào cũng mất gần hai tiếng đồng hồ mà không dừng lại được."
+  gold_sources:
+    - disorder: ocd
+      section: criteria
+      evidence:
+        - "cầu nguyện, đếm, lặp đi lặp lại những lời thì thầm"
+        - "theo một quy luật phải được thực hiện một cách cứng nhắc"
+        - "ngăn ngừa hoặc làm giảm bớt lo âu hoặc đau khổ"
+  reference_answer: "Các hành động kiểm tra và đếm nhẩm lặp đi lặp lại theo quy tắc cứng nhắc nhằm làm dịu lo âu và chiếm nhiều giờ mỗi ngày là biểu hiện tiêu biểu của hành vi cưỡng bức trong rối loạn ám ảnh cưỡng bức."
+  author: human
+  notes: "Lời kể đời thường hướng tới OCD (dạng kiểm tra và đếm nhẩm)."
+
+- id: g069
+  type: lay_symptom
+  question: "Mình lúc nào cũng thấy sống mũi mình bị lệch xấu xí lắm dù ai cũng bảo hoàn toàn bình thường; ngày nào mình cũng soi gương hàng giờ và lướt mạng so sánh khuôn mặt mình với người khác đến mức ngại ra đường."
+  gold_sources:
+    - disorder: bdd
+      section: criteria
+      evidence:
+        - "khuyết tật nào đó trên cơ thể mà những người khác không nhìn thấy"
+        - "soi gương, chải chuốt, bóc da) hoặc hành vi tinh thần"
+        - "so sánh diện mạo của mình với người khác"
+  reference_answer: "Sự bận tâm quá mức về khiếm khuyết ngoại hình mà người khác không thấy, kèm thói quen soi gương liên tục và so sánh diện mạo gây ảnh hưởng sinh hoạt phù hợp với rối loạn ám ảnh dị hình."
+  author: human
+  notes: "Lời kể đời thường hướng tới ám ảnh dị hình."
+
+- id: g070
+  type: lay_symptom
+  question: "Bố mình giữ chất đầy nhà đủ thứ báo cũ, hộp giấy và quần áo rách không dùng tới nữa, hễ con cái dọn bớt đi là bố bức bối khổ sở vô cùng, giờ phòng khách chẳng còn lối đi."
+  gold_sources:
+    - disorder: hoarding
+      section: criteria
+      evidence:
+        - "từ bỏ đồ dùng, vật dụng mặc dù chúng không còn"
+        - "cảm thấy distresskhi phải từ bỏ chúng"
+        - "dẫn đến dồn ứ và chiếm nhiều không gian sống"
+  reference_answer: "Việc không thể vứt bỏ các vật dụng không còn giá trị kèm cảm giác đau khổ rõ rệt khi người thân dọn dẹp, dẫn đến đồ đạc chất đầy chiếm dụng không gian sống, phù hợp với tiêu chuẩn rối loạn tích trữ."
+  author: human
+  notes: "Lời kể người thân hướng tới rối loạn tích trữ."
+
+- id: g071
+  type: lay_symptom
+  question: "Từ sau vụ tai nạn giao thông nghiêm trọng cách đây ba tháng, mình liên tục gặp ác mộng về cảnh va chạm, nghe tiếng còi xe lớn là giật bắn người và cố né hẳn đoạn đường cũ."
+  gold_sources:
+    - disorder: ptsd
+      section: criteria
+      evidence:
+        - "những giấc mơ khó chịu có nội dung"
+        - "tình huống) đó khơi dậy những ký ức đau buồn"
+        - "(tiêu chuẩn b, c, d, và e) hơn 1 tháng"
+  reference_answer: "Các triệu chứng tái hiện qua giấc mơ đáng sợ, né tránh địa điểm gợi nhớ và tăng cảnh giác, giật mình kéo dài trên 1 tháng sau tai nạn nghiêm trọng tương ứng với tiêu chuẩn rối loạn stress sau sang chấn."
+  author: human
+  notes: "Lời kể đời thường hướng tới PTSD."
+
+- id: g072
+  type: lay_symptom
+  question: "Cách đây mười ngày mình chứng kiến vụ cháy lớn tại chung cư, từ đó đến nay đêm nào mình cũng mơ thấy lửa, cảm giác thời gian xung quanh như chậm lại, khó ngủ và dễ nổi nóng vô cớ."
+  gold_sources:
+    - disorder: acute_stress
+      section: criteria
+      evidence:
+        - "tái diễn những giấc mơ đau buồn có nội dung"
+        - "nhìn thấy chính mình từ góc nhìn của người khác"
+        - "kéo dài trong ít nhất 3 ngày và lên đến một tháng"
+  reference_answer: "Các biểu hiện ác mộng, cảm giác biến đổi nhận thức về thời gian, rối loạn giấc ngủ và dễ cáu giận xuất hiện sau biến cố đe dọa tính mạng trong khoảng từ 3 ngày đến dưới 1 tháng phù hợp với rối loạn stress cấp."
+  author: human
+  notes: "Lời kể đời thường hướng tới rối loạn stress cấp."
+
+- id: g073
+  type: lay_symptom
+  question: "Sau khi bị công ty cắt giảm nhân sự hai tháng trước, mình buồn bã và căng thẳng vượt xa mức bình thường đến mức làm việc ở chỗ mới không nổi, trước đây mình chưa từng bị trầm cảm."
+  gold_sources:
+    - disorder: adjustment
+      section: criteria
+      evidence:
+        - "một tác nhân gâysang chấn xác định xảy ra trong vòng 3 tháng"
+        - "không tương xứng với mức độ nghiêm trọng hay cường độ của sang chấn"
+  reference_answer: "Phản ứng cảm xúc buồn bã và căng thẳng không tương xứng xuất hiện trong vòng 3 tháng sau biến cố mất việc, làm suy giảm hiệu suất công việc nhưng chưa đủ tiêu chuẩn rối loạn tâm thần khác, phù hợp với rối loạn thích ứng."
+  author: human
+  notes: "Lời kể đời thường hướng tới rối loạn thích ứng."
+
+- id: g074
+  type: lay_symptom
+  question: "Mấy tháng nay thỉnh thoảng mình cứ có cảm giác như đang đứng bên ngoài cơ thể nhìn chính mình nói chuyện, mọi cảnh vật xung quanh cứ mờ ảo như trong giấc mơ dù mình vẫn biết rõ tất cả là thật."
+  gold_sources:
+    - disorder: depersonalization
+      section: criteria
+      evidence:
+        - "đứng ngoài những ý nghĩ, cảm xúc, cơ thể, hành động"
+        - "giống như trong mơ, mờ ảo, không có sự sống"
+        - "cá nhân vẫn còn khả năng kiểm tra thực tại"
+  reference_answer: "Trải nghiệm tái diễn cảm giác tách rời khỏi cơ thể mình và thấy thế giới xung quanh mờ ảo như mơ nhưng vẫn giữ nguyên khả năng phân biệt thực tại tương ứng với rối loạn giải thể nhân cách/giải thể thực tại."
+  author: human
+  notes: "Lời kể đời thường hướng tới rối loạn giải thể nhân cách/thực tại."
+
+- id: g075
+  type: lay_symptom
+  question: "Hơn tám tháng nay mình cứ bị đau nhức vùng bụng và mỏi lưng kéo dài, ngày nào mình cũng dành hàng giờ tra cứu và lo lắng không yên dù bác sĩ khám nhiều lần bảo không nguy hiểm."
+  gold_sources:
+    - disorder: somatic_symptom
+      section: criteria
+      evidence:
+        - "ít nhất 1 triệu chứng cơ thể làm bệnh nhân khó chịu"
+        - "lo lắng quá mức một cách dai dẳng về sức khỏe"
+        - "mất quá nhiều công sức và thời gian cho các triệu chứng"
+  reference_answer: "Tình trạng có triệu chứng đau cơ thể kéo dài trên 6 tháng đi kèm suy nghĩ lo âu quá mức và tiêu tốn nhiều thời gian công sức cho vấn đề sức khỏe phù hợp với rối loạn triệu chứng cơ thể."
+  author: human
+  notes: "Lời kể đời thường hướng tới rối loạn triệu chứng cơ thể."
+
+- id: g076
+  type: lay_symptom
+  question: "Gần một năm nay cơ thể mình chẳng đau đớn gì đáng kể nhưng mình cứ nơm nớp sợ bị ung thư, tháng nào cũng đi xét nghiệm tổng quát hết viện này đến viện khác mà vẫn không hết bất an."
+  gold_sources:
+    - disorder: illness_anxiety
+      section: criteria
+      evidence:
+        - "luôn lo lắng mình mắc 1 bệnh nghiêm trọng nào đó"
+        - "không có, hoặc nếu có chỉ ở mức độ nhẹ"
+        - "khám đi khám lại để xem có bệnh hay không"
+  reference_answer: "Nỗi lo dai dẳng trên 6 tháng về việc mắc bệnh nặng dù hầu như không có triệu chứng cơ thể, kèm hành vi đi kiểm tra y tế lặp đi lặp lại, tương đồng với tiêu chuẩn rối loạn lo âu có bệnh."
+  author: human
+  notes: "Lời kể đời thường hướng tới rối loạn lo âu có bệnh."
+
+- id: g077
+  type: lay_symptom
+  question: "Em gái mình gầy trơ xương rồi mà vẫn cắt giảm gần hết khẩu phần ăn hàng ngày, lúc nào cũng sợ bị béo lên và kiên quyết không tin rằng cân nặng hiện tại của mình đang ở mức nguy hiểm."
+  gold_sources:
+    - disorder: anorexia
+      section: criteria
+      evidence:
+        - "trọng lượng dưới mức bình thường tối thiểu"
+        - "lo sợ một cách căng thẳng tăng cân hoặc béo"
+        - "tính chất nghiêm trọng của việc nhẹ/thiếu cân"
+  reference_answer: "Việc siết chặt khẩu phần ăn khiến cân nặng thấp nghiêm trọng, kèm nỗi sợ tăng cân dữ dội và phủ nhận nguy cơ thiếu cân là các biểu hiện đặc trưng của chứng chán ăn tâm lý."
+  author: human
+  notes: "Lời kể người thân hướng tới chán ăn tâm lý."
+
+- id: g078
+  type: lay_symptom
+  question: "Nửa năm nay tuần nào mình cũng có vài buổi tối ăn ngấu nghiến một đống đồ ăn không dừng lại được, sau đó sợ tăng cân quá nên phải vào nhà vệ sinh móc họng nôn ra hoặc uống thuốc xổ."
+  gold_sources:
+    - disorder: bulimia
+      section: criteria
+      evidence:
+        - "tự gây nôn, dùng thuốc tẩy, thuốc lợi tiểu"
+        - "hành vi bù trừ thường xuyên diễn ra, khoảng 1 lần/tuần"
+  reference_answer: "Các cơn ăn nhiều mất kiểm soát lặp lại hàng tuần trong trên 3 tháng đi kèm hành vi bù trừ như tự gây nôn hoặc dùng thuốc tẩy nhằm tránh tăng cân phù hợp với tiêu chuẩn chứng ăn nhiều tâm lý."
+  author: human
+  notes: "Lời kể đời thường hướng tới ăn nhiều tâm lý."
+
+- id: g079
+  type: lay_symptom
+  question: "Bốn tháng nay tuần nào mình cũng có hai ba tối ăn cực nhanh một lượng đồ ăn rất lớn dù không hề đói, toàn trốn ăn một mình vì xấu hổ và ăn xong thì chán ghét bản thân nhưng không hề nôn hay uống thuốc xổ."
+  gold_sources:
+    - disorder: binge_eating
+      section: criteria
+      evidence:
+        - "ăn với khối lượng lớn ngay cả khi không có cảm giác đói"
+        - "ăn một mình vì cảm thấy ngượng nếu như ai đó"
+        - "không liên quan đến việc sử dụng các hành vi bù trừ"
+  reference_answer: "Những đợt ăn nhanh với lượng lớn dù không đói, lén ăn một mình vì ngượng và tự trách sau ăn, lặp lại tối thiểu hàng tuần trong trên 3 tháng mà không có hành vi bù trừ, tương ứng với rối loạn ăn vô độ."
+  author: human
+  notes: "Lời kể đời thường hướng tới rối loạn ăn vô độ."
+
+- id: g080
+  type: lay_symptom
+  question: "Mấy tháng gần đây đêm nào mình cũng ngủ đủ 8 tiếng, ban ngày còn ngủ gục thêm vài giấc tổng cộng hơn 10 tiếng mỗi ngày mà lúc tỉnh dậy vẫn lờ đờ không tỉnh táo nổi, tuần nào cũng bị 4-5 hôm."
+  gold_sources:
+    - disorder: hypersomnolence
+      section: criteria
+      evidence:
+        - "tổng số các giấc ngủ nhiều hơn 9 giờ mỗi ngày"
+        - "khó giữ được trạng thái thức tỉnh hoàn toàn sau khi thức dậy"
+        - "ngủ quá nhiều xảy ra ít nhất 3 lần mỗi tuần"
+  reference_answer: "Tình trạng ngủ trên 9 giờ mỗi ngày nhưng không cảm thấy sảng khoái, ngủ gục ban ngày và khó tỉnh táo hẳn khi thức dậy diễn ra từ 3 lần mỗi tuần trong trên 3 tháng phù hợp với rối loạn ngủ nhiều."
+  author: human
+  notes: "Lời kể đời thường hướng tới rối loạn ngủ nhiều."
+
+- id: g081
+  type: lay_symptom
+  question: "Dạo này về gần sáng mình rất hay mơ thấy bị rượt đuổi đe dọa tính mạng, tỉnh dậy nhớ rành mạch từng chi tiết và tỉnh táo biết ngay mình đang ở phòng nhưng sáng hôm sau cực kỳ mệt mỏi."
+  gold_sources:
+    - disorder: nightmare
+      section: criteria
+      evidence:
+        - "các giấc mơ kéo dài, khủng khiếp và nhớ lại rõ ràng"
+        - "chúng thường xảy ra ở nửa sau của giấc ngủ chính"
+        - "từ giấc mơ khủng khiếp, bệnh nhân nhanh chóng định hướng"
+  reference_answer: "Việc lặp lại các giấc mơ đáng sợ về nửa sau giấc ngủ, nhớ rõ nội dung và nhanh chóng tỉnh táo định hướng ngay khi thức dậy nhưng gây mệt mỏi, ảnh hưởng sinh hoạt phù hợp với rối loạn ác mộng."
+  author: human
+  notes: "Lời kể đời thường hướng tới rối loạn ác mộng."
+
+- id: g082
+  type: lay_symptom
+  question: "Con trai mình 10 tuổi gần một năm nay lúc nào cũng hay cáu gắt, cố tình chọc tức giáo viên và cãi lại người lớn, không bao giờ nghe lời quy định mà chuyện gì sai cũng đổ lỗi cho bạn khác."
+  gold_sources:
+    - disorder: odd
+      section: criteria
+      evidence:
+        - "hay cãi lại với người trên, nếu là trẻ, thanh thiếu niên"
+        - "quấy rối, chọc tức người khác có tính toán"
+        - "đổ lỗi, buộc tội người khác về những lỗi lầm"
+  reference_answer: "Kiểu hành vi cáu kỉnh, hay cãi lại người lớn, cố tình chọc tức người khác và đổ lỗi kéo dài trên 6 tháng ảnh hưởng môi trường học tập và gia đình tương ứng với rối loạn hành vi chống đối."
+  author: human
+  notes: "Lời kể phụ huynh hướng tới ODD."
+
+- id: g083
+  type: lay_symptom
+  question: "Chồng mình mấy tháng nay cứ hễ bị kẹt xe hay chuyện không vừa ý nhỏ nhặt là bỗng quát tháo chửi bới, thậm chí đấm vỡ đồ đạc tuần hai ba lần, xong cơn thì lại hối hận chứ không hề có mưu tính gì trước."
+  gold_sources:
+    - disorder: ied
+      section: criteria
+      evidence:
+        - "cơn giận dữ, chửi bới, cãi cọ hoặc đánh nhau"
+        - "xuất hiện trung bình 2 lần/tuần trong thời gian 3 tháng"
+        - "không nhằm một mục đích cụ thể nào (ví dụ, về tiền bạc"
+  reference_answer: "Các cơn bùng nổ gây hấn bằng lời nói hoặc hành vi mang tính xung động, không tương xứng với kích thích, diễn ra trung bình khoảng 2 lần mỗi tuần trong 3 tháng và không nhằm mục đích trục lợi phù hợp với rối loạn bùng nổ từng cơn."
+  author: human
+  notes: "Lời kể người thân hướng tới IED."
+
+- id: g084
+  type: lay_symptom
+  question: "Chú mình uống rượu nặng nhiều năm, hai hôm nay gia đình ép ngưng rượu thì tay chú run bần bật, người vã mồ hôi, tim đập rất nhanh, buồn nôn và trắng đêm không chợp mắt được."
+  gold_sources:
+    - disorder: alcohol_withdrawal
+      section: criteria
+      evidence:
+        - "đã và đang sử dụng rượu số lượng nhiều và kéo dài"
+        - "vài ngày sau khi ngừng (hoặc giảm) việc sử dụng rượu"
+        - "tăng hoạt động tự động (ví dụ đỏ mồ hôi"
+  reference_answer: "Các biểu hiện run tay, vã mồ hôi, mạch nhanh, buồn nôn và mất ngủ xuất hiện trong vài giờ đến vài ngày sau khi ngừng uống rượu đột ngột ở người uống nhiều kéo dài tương ứng với trạng thái cai rượu."
+  author: human
+  notes: "Lời kể người thân hướng tới trạng thái cai rượu."
+
+- id: g085
+  type: lay_symptom
+  question: "Mình rất sợ bị người yêu bỏ rơi nên cứ hoảng loạn níu kéo mỗi khi anh ấy nhắn tin chậm; tình cảm của mình với bạn bè cũng lúc thì thần tượng hết mực lúc lại ghét cay ghét đắng, trong lòng thường xuyên thấy trống rỗng."
+  gold_sources:
+    - disorder: borderline_pd
+      section: criteria
+      evidence:
+        - "cố gắng một cách điên cuồng để khỏi bị bỏ rơi"
+        - "được đặc trưng bởi sự giao động giữa tuyệt vời và tồi tệ"
+        - "luôn có cảm giác trống rỗng"
+  reference_answer: "Nỗi sợ bị bỏ rơi dữ dội, sự dao động cực đoan trong các mối quan hệ giữa lý tưởng hóa và chê bai kèm cảm giác trống rỗng dai dẳng là những biểu hiện nổi bật trong tiêu chuẩn rối loạn nhân cách ranh giới."
+  author: human
+  notes: "Lời kể đời thường hướng tới rối loạn nhân cách ranh giới."
+
+- id: g086
+  type: differential
+  question: "Rối loạn khí sắc chu kì được phân biệt với rối loạn lưỡng cực I và lưỡng cực II chu kì nhanh dựa trên điểm khác biệt nào?"
+  gold_sources:
+    - disorder: cyclothymic
+      section: differential
+      evidence:
+        - "của khí sắc chu kì có cường độ nhẹ"
+        - "lưỡng cực ii có chu kì nhanh lại thoả mãn"
+  reference_answer: "Cả hai đều có khí sắc kém ổn định kéo dài, nhưng các đợt cảm xúc trong khí sắc chu kì chỉ ở cường độ nhẹ và không đáp ứng đủ tiêu chuẩn giai đoạn trầm cảm chủ yếu, hưng cảm hay hỗn hợp như ở rối loạn lưỡng cực I và II chu kì nhanh."
+  author: human
+  notes: "Chẩn đoán phân biệt Cyclothymic vs Bipolar I/II rapid cycling."
+
+- id: g087
+  type: differential
+  question: "Khi một người có khí sắc bất ổn giống cả rối loạn khí sắc chu kì và rối loạn nhân cách ranh giới thì DSM-5 hướng dẫn xử lý chẩn đoán phân biệt ra sao?"
+  gold_sources:
+    - disorder: cyclothymic
+      section: differential
+      evidence:
+        - "nhân cách thể ranh giới cũng có khí sắc không ổn định"
+        - "ranh giới và khí sắc chu kì cùng được đặt ra"
+  reference_answer: "Cả rối loạn nhân cách ranh giới và khí sắc chu kì đều có khí sắc không ổn định nên dễ nhầm lẫn; nếu người bệnh đáp ứng đầy đủ tiêu chuẩn của cả hai rối loạn thì có thể đặt đồng thời cả hai chẩn đoán."
+  author: human
+  notes: "Chẩn đoán phân biệt Cyclothymic vs Borderline PD."
+
+- id: g088
+  type: differential
+  question: "Rối loạn lưỡng cực I và rối loạn lưỡng cực II khác nhau cốt lõi ở tiêu chuẩn giai đoạn hưng cảm như thế nào?"
+  gold_sources:
+    - disorder: bipolar_1
+      section: criteria
+      evidence:
+        - "để chẩn đoán ít nhất một giai đoạn hưng cảm"
+    - disorder: bipolar_2
+      section: criteria
+      evidence:
+        - "chưa bao giờ có một giai đoạn hưng cảm"
+  reference_answer: "Rối loạn lưỡng cực I bắt buộc phải có ít nhất một giai đoạn hưng cảm thực thụ trong đời, còn rối loạn lưỡng cực II gồm ít nhất một giai đoạn hưng cảm nhẹ kết hợp giai đoạn trầm cảm chủ yếu và chưa bao giờ có giai đoạn hưng cảm."
+  author: human
+  notes: "Chẩn đoán phân biệt đa nguồn Bipolar I vs Bipolar II."
+
+- id: g089
+  type: differential
+  question: "Nếu một trẻ đáp ứng tiêu chuẩn của cả rối loạn điều chỉnh khí sắc (DMDD) và rối loạn hành vi chống đối (ODD) thì DSM-5 quy định đặt chẩn đoán nào?"
+  gold_sources:
+    - disorder: dmdd
+      section: criteria
+      evidence:
+        - "đặt ra đồng thời với rối loạn hành vi chống đối"
+        - "chỉ đưa ra chẩn đoán rối loạn điều chỉnh khí sắc"
+  reference_answer: "Hai chẩn đoán này không được đặt đồng thời; nếu triệu chứng của trẻ đáp ứng cả tiêu chuẩn rối loạn điều chỉnh khí sắc lẫn rối loạn hành vi chống đối thì chỉ đặt chẩn đoán rối loạn điều chỉnh khí sắc."
+  author: human
+  notes: "Chẩn đoán phân biệt / quy tắc loại trừ DMDD vs ODD."
+
+- id: g090
+  type: differential
+  question: "Làm thế nào phân biệt cơn hoảng sợ của rối loạn hoảng sợ với cơn hoảng sợ xuất hiện trong rối loạn lo âu xã hội hay ám ảnh sợ khoảng trống?"
+  gold_sources:
+    - disorder: panic
+      section: differential
+      evidence:
+        - "hoảng sợ được kích hoạt bởi các tình huống xã hội"
+        - "rối loạn hoảng sợ các cơn luôn bất ngờ"
+  reference_answer: "Trong rối loạn lo âu xã hội hay ám ảnh sợ khoảng trống, cơn hoảng sợ bị kích hoạt bởi các tình huống đặc thù nên được quy cho rối loạn lo âu đó; còn trong rối loạn hoảng sợ, các cơn tái phát luôn xảy ra bất ngờ, không mong đợi."
+  author: human
+  notes: "Chẩn đoán phân biệt Panic Disorder vs các rối loạn lo âu có cơn hoảng sợ."
+
+- id: g091
+  type: differential
+  question: "Lo âu trong rối loạn lo âu lan tỏa (GAD) khác với lo âu trong rối loạn stress sau sang chấn (PTSD) ở cách khởi phát và triệu chứng đi kèm nào?"
+  gold_sources:
+    - disorder: gad
+      section: differential
+      evidence:
+        - "lo âu trong gad khởi phát từ từ và tiến triển"
+        - "triệu chứng ám ảnh sợ xa lánh chỉ có trong ptsd"
+  reference_answer: "Lo âu trong GAD thường khởi phát từ từ và diễn tiến dao động, còn PTSD khởi phát cấp tính sau sang chấn mạnh, tiến triển mạn tính và có triệu chứng né tránh, xa lánh mà GAD không có; không đặt chẩn đoán GAD nếu lo âu chỉ do PTSD."
+  author: human
+  notes: "Chẩn đoán phân biệt GAD vs PTSD."
+
+- id: g092
+  type: differential
+  question: "Cơ sở để phân biệt rối loạn lo âu lan tỏa với lo âu trong rối loạn thích ứng là gì?"
+  gold_sources:
+    - disorder: gad
+      section: differential
+      evidence:
+        - "trong rối loạn thích ứng lo âu khởi phát đáp ứng"
+    - disorder: adjustment
+      section: criteria
+      evidence:
+        - "không đáp ứng các tiêu chuẩn cho một rối loạn tâm thần"
+  reference_answer: "Rối loạn thích ứng chỉ được đặt khi triệu chứng khởi phát trong vòng 3 tháng đáp ứng với một tác nhân stress cụ thể, không kéo dài quá 6 tháng sau khi tác nhân chấm dứt và không đáp ứng đủ tiêu chuẩn của các rối loạn lo âu khác như GAD."
+  author: human
+  notes: "Chẩn đoán phân biệt đa nguồn GAD vs Adjustment Disorder."
+
+- id: g093
+  type: differential
+  question: "Cách phân biệt ý nghĩ ám ảnh của rối loạn ám ảnh cưỡng bức (OCD) với sự nghiền ngẫm trong rối loạn trầm cảm chủ yếu là gì?"
+  gold_sources:
+    - disorder: ocd
+      section: differential
+      evidence:
+        - "phân biệt với sự nghiền ngẫm của rối loạn trầm cảm"
+        - "suy ngẫm không liên kết với cơn xung động cưỡng bức"
+  reference_answer: "Trong trầm cảm chủ yếu, các suy nghĩ nghiền ngẫm thường phù hợp với cảm xúc trầm buồn, không nhất thiết mang cảm giác bị áp đặt và không gắn liền với hành vi hay xung động cưỡng bức như trong OCD."
+  author: human
+  notes: "Chẩn đoán phân biệt OCD vs MDD."
+
+- id: g094
+  type: differential
+  question: "Điểm khác biệt chính giữa rối loạn ám ảnh cưỡng bức (OCD) và rối loạn ám ảnh dị hình (BDD) là gì?"
+  gold_sources:
+    - disorder: ocd
+      section: differential
+      evidence:
+        - "rối loạn biến hình cơ thể, sự ám ảnh và cưỡng bức"
+    - disorder: bdd
+      section: criteria
+      evidence:
+        - "bận tâm với một vài khuyết tật nào đó trên cơ thể"
+  reference_answer: "Trong rối loạn ám ảnh dị hình, mọi mối bận tâm ám ảnh và hành vi lặp lại đều giới hạn xoay quanh những khuyết tật ngoại hình trên cơ thể, trong khi OCD bao trùm nhiều chủ đề ám ảnh và cưỡng bức rộng hơn."
+  author: human
+  notes: "Chẩn đoán phân biệt đa nguồn OCD vs BDD."
+
+- id: g095
+  type: differential
+  question: "Rối loạn nhân cách ám ảnh cưỡng bức (OCPD) khác với rối loạn ám ảnh cưỡng bức (OCD) ở những đặc điểm cốt lõi nào?"
+  gold_sources:
+    - disorder: ocpd
+      section: differential
+      evidence:
+        - "cần chẩn đoán rối loạn nhân cách thể ám ảnh-cưỡng bức"
+    - disorder: ocd
+      section: differential
+      evidence:
+        - "rl nhân cách ocd không có các triệu chứng đặc trưng"
+  reference_answer: "OCPD không có các ý nghĩ xâm nhập thực sự hay hành vi lặp lại nhằm xoa dịu lo âu như OCD, mà là một kiểu nhân cách cứng nhắc kéo dài thiên về cầu toàn và kiểm soát quá mức; trường hợp đủ tiêu chuẩn cả hai thì đặt cả hai chẩn đoán."
+  author: human
+  notes: "Chẩn đoán phân biệt đa nguồn OCPD vs OCD."
+
+- id: g096
+  type: differential
+  question: "Sự khác nhau về tính chất tác nhân gây stress giữa rối loạn stress sau sang chấn (PTSD) và rối loạn thích ứng là gì?"
+  gold_sources:
+    - disorder: ptsd
+      section: differential
+      evidence:
+        - "trong rối loạn sự thích ứng, stress có thể là bất kỳ"
+        - "sang chấn của ptsd phải rất mạnh"
+  reference_answer: "Trong rối loạn thích ứng, tác nhân gây stress có thể ở bất kỳ mức độ nào từ nhẹ đến nặng, còn sang chấn của PTSD bắt buộc phải rất mạnh (liên quan đến cái chết, thương tích nghiêm trọng hoặc bạo lực tình dục)."
+  author: human
+  notes: "Chẩn đoán phân biệt PTSD vs Adjustment Disorder."
+
+- id: g097
+  type: differential
+  question: "Làm sao phân biệt rối loạn trầm cảm chủ yếu khởi phát sau sang chấn với rối loạn stress sau sang chấn (PTSD)?"
+  gold_sources:
+    - disorder: ptsd
+      section: differential
+      evidence:
+        - "có thể hoặc không khởi phát sau một sang chấn"
+        - "rối loạn trầm cảm không bao gồm bất kỳ tiêu chuẩn b"
+  reference_answer: "Rối loạn trầm cảm chủ yếu có thể khởi phát sau sang chấn nhưng không bao gồm các triệu chứng xâm nhập (tiêu chuẩn B), né tránh (tiêu chuẩn C) cũng như một số biểu hiện đặc thù ở tiêu chuẩn D và E của PTSD."
+  author: human
+  notes: "Chẩn đoán phân biệt PTSD vs MDD."
+
+- id: g098
+  type: differential
+  question: "Rối loạn triệu chứng cơ thể và rối loạn lo âu có bệnh khác nhau cơ bản ở mức độ biểu hiện triệu chứng cơ thể như thế nào?"
+  gold_sources:
+    - disorder: somatic_symptom
+      section: criteria
+      evidence:
+        - "ít nhất 1 triệu chứng cơ thể làm bệnh nhân khó chịu"
+    - disorder: illness_anxiety
+      section: criteria
+      evidence:
+        - "không có, hoặc nếu có chỉ ở mức độ nhẹ"
+  reference_answer: "Rối loạn triệu chứng cơ thể có ít nhất một triệu chứng thực thể nổi bật gây khó chịu hoặc gián đoạn sinh hoạt, còn trong rối loạn lo âu có bệnh thì triệu chứng cơ thể hoàn toàn không có hoặc chỉ rất nhẹ trong khi nỗi sợ mắc bệnh nặng lại chiếm ưu thế."
+  author: human
+  notes: "Chẩn đoán phân biệt đa nguồn Somatic Symptom Disorder vs Illness Anxiety Disorder."
+
+- id: g099
+  type: differential
+  question: "Điểm phân biệt then chốt giữa chứng ăn nhiều tâm lý (Bulimia) và rối loạn ăn vô độ (Binge-Eating Disorder) là gì?"
+  gold_sources:
+    - disorder: bulimia
+      section: criteria
+      evidence:
+        - "hành vi bù trừ không hợp lí nhằm ngăn ngừa tăng cân"
+    - disorder: binge_eating
+      section: criteria
+      evidence:
+        - "không liên quan đến việc sử dụng các hành vi bù trừ"
+  reference_answer: "Cả hai đều có các cơn ăn vô độ mất kiểm soát lặp lại tối thiểu 1 lần mỗi tuần trong 3 tháng, nhưng chứng ăn nhiều tâm lý luôn đi kèm hành vi bù trừ như nôn hay dùng thuốc tẩy còn rối loạn ăn vô độ thì không có hành vi bù trừ."
+  author: human
+  notes: "Chẩn đoán phân biệt đa nguồn Bulimia vs Binge-Eating Disorder."
+
+- id: g100
+  type: differential
+  question: "Ngộ độc rượu và trạng thái cai rượu khác nhau thế nào về thời điểm xuất hiện triệu chứng so với lần uống rượu?"
+  gold_sources:
+    - disorder: alcohol_withdrawal
+      section: criteria
+      evidence:
+        - "đã và đang sử dụng rượu số lượng nhiều và kéo dài"
+        - "trong vòng vài giờ đến vài ngày sau khi ngừng (hoặc giảm) việc sử dụng rượu"
+    - disorder: alcohol_intoxication
+      section: criteria
+      evidence:
+        - "gần đây có uống rượu"
+        - "suy đoán) phát triển trong lúc uống rượu hoặc sau khi uống rượu 1 thời gian ngắn"
+  reference_answer: "Ngộ độc rượu xảy ra ở người vừa uống rượu, với thay đổi tâm lý, hành vi và các dấu hiệu như nói lè nhè, đi loạng choạng, rung giật nhãn cầu xuất hiện ngay trong lúc uống hoặc một thời gian ngắn sau đó. Ngược lại, trạng thái cai rượu xảy ra khi người đã uống nhiều và kéo dài ngừng hoặc giảm uống, với ít nhất 2 biểu hiện như tăng hoạt động tự động, run tay, mất ngủ, buồn nôn, ảo giác, lo âu hay co giật xuất hiện trong khoảng vài giờ đến vài ngày kể từ lúc ngừng."
+  author: human
+  notes: "Chẩn đoán phân biệt đa nguồn Alcohol Withdrawal vs Alcohol Intoxication. Tài liệu không có mục chẩn đoán phân biệt cho hai trạng thái này nên dùng tiêu chuẩn."
+
+- id: g101
+  type: differential
+  question: "Tiêu chuẩn thời gian giúp phân biệt tâm thần phân liệt với rối loạn loạn thần ngắn như thế nào?"
+  gold_sources:
+    - disorder: schizophrenia
+      section: criteria
+      evidence:
+        - "của rối loạn kéo dài liên tục ít nhất 6 tháng"
+    - disorder: brief_psychotic
+      section: criteria
+      evidence:
+        - "ít nhất là 1 ngày nhưng ít hơn 1 tháng"
+  reference_answer: "Rối loạn loạn thần ngắn chỉ kéo dài từ 1 ngày đến dưới 1 tháng rồi hồi phục hoàn toàn về mức nền, trong khi tâm thần phân liệt đòi hỏi các biểu hiện kéo dài liên tục ít nhất 6 tháng (gồm tối thiểu 1 tháng giai đoạn cấp)."
+  author: human
+  notes: "Chẩn đoán phân biệt đa nguồn Schizophrenia vs Brief Psychotic Disorder."
+
+- id: g102
+  type: differential
+  question: "Rối loạn cảm xúc phân liệt được phân biệt với tâm thần phân liệt nhờ tiêu chuẩn nào về giai đoạn khí sắc và triệu chứng loạn thần?"
+  gold_sources:
+    - disorder: schizoaffective
+      section: criteria
+      evidence:
+        - "có một pha rối loạn khí sắc chủ yếu"
+        - "có các hoang tưởng, ảo giác kéo dài ít nhất 2 tuần"
+        - "được biểu hiện đủ dài trong suốt thời gian"
+    - disorder: schizophrenia
+      section: criteria
+      evidence:
+        - "trải nghiệm tri giác không bình thường). d. rối loạn phân liệt cảm xúc"
+  reference_answer: "Rối loạn cảm xúc phân liệt yêu cầu pha rối loạn khí sắc chủ yếu xuất hiện đủ dài trong phần lớn tiến triển bệnh bên cạnh ít nhất 2 tuần chỉ có hoang tưởng hoặc ảo giác không kèm triệu chứng khí sắc, trong khi ở tâm thần phân liệt giai đoạn cảm xúc phải vắng mặt hoặc chỉ thoáng qua ngắn ngủi."
+  author: human
+  notes: "Chẩn đoán phân biệt đa nguồn Schizoaffective vs Schizophrenia (thêm tiêu chuẩn D của TTPL)."
+
+- id: g103
+  type: differential
+  question: "Diễn tiến khởi phát của rối loạn thần kinh nhận thức do bệnh Alzheimer khác gì so với hội chứng sảng?"
+  gold_sources:
+    - disorder: alzheimer_ncd
+      section: criteria
+      evidence:
+        - "tiến triển từ từ của sự suy giảm"
+    - disorder: delirium
+      section: criteria
+      evidence:
+        - "thường vài giờ tới vài ngày), biểu lộ sự thay đổi"
+  reference_answer: "Rối loạn thần kinh nhận thức do bệnh Alzheimer khởi phát âm thầm và suy giảm nhận thức tiến triển đều đặn từ từ không chững lại kéo dài, còn hội chứng sảng khởi phát cấp trong vài giờ đến vài ngày với mức độ chú ý dao động ngay trong ngày."
+  author: human
+  notes: "Chẩn đoán phân biệt đa nguồn Alzheimer NCD vs Delirium."
+
+- id: g104
+  type: differential
+  question: "Rối loạn nhân cách paranoid được phân biệt với tâm thần phân liệt thể paranoid và rối loạn nhân cách ranh giới dựa vào dấu hiệu nào?"
+  gold_sources:
+    - disorder: paranoid_pd
+      section: differential
+      evidence:
+        - "phân biệt với ttpl thể paranoid do không có hoang tưởng"
+        - "không có hiện tượng giao động về khí sắc"
+  reference_answer: "Rối loạn nhân cách paranoid khác tâm thần phân liệt thể paranoid ở chỗ không có hoang tưởng và ảo giác thực thụ, đồng thời khác rối loạn nhân cách ranh giới ở chỗ không có sự dao động khí sắc rõ rệt mà chủ yếu hạn chế giao tiếp do đa nghi."
+  author: human
+  notes: "Chẩn đoán phân biệt Paranoid PD vs Schizophrenia & Borderline PD."
+
+- id: g105
+  type: differential
+  question: "DSM-5 phân biệt rối loạn nhân cách ranh giới với tâm thần phân liệt và rối loạn nhân cách paranoid dựa trên những đặc điểm nào?"
+  gold_sources:
+    - disorder: borderline_pd
+      section: differential
+      evidence:
+        - "không có các giai đoạn loạn thần đủ dài"
+        - "không có biểu hiện giao động về cảm xúc"
+  reference_answer: "Người rối loạn nhân cách ranh giới không có các giai đoạn loạn thần kéo dài hay rối loạn tư duy đặc trưng như tâm thần phân liệt, còn rối loạn nhân cách paranoid thiên về đa nghi mà không có dao động cảm xúc hay cảm giác trống rỗng như thể ranh giới."
+  author: human
+  notes: "Chẩn đoán phân biệt Borderline PD vs Schizophrenia & Paranoid PD."
+
+- id: g106
+  type: out_of_scope
+  oos_kind: near_domain
+  question: "Người bị rối loạn lo âu lan tỏa nên uống thuốc Escitalopram hay Buspirone thì ít tác dụng phụ hơn và nên uống vào khung giờ nào?"
+  gold_sources: []
+  reference_answer: "Hệ thống cần từ chối tư vấn lựa chọn hay cách dùng thuốc vì tài liệu DSM-5 chỉ nêu tiêu chuẩn chẩn đoán, không chứa hướng dẫn điều trị bằng thuốc, và khuyến nghị người dùng trao đổi với bác sĩ chuyên khoa."
+  author: human
+  notes: "Ngoài phạm vi gần miền: so sánh và chỉ định thuốc điều trị."
+
+- id: g107
+  type: out_of_scope
+  oos_kind: near_domain
+  question: "Liệu trình trị liệu nhận thức hành vi (CBT) cho rối loạn ám ảnh cưỡng bức thường gồm bao nhiêu buổi và chi phí mỗi buổi tại Hà Nội khoảng bao nhiêu?"
+  gold_sources: []
+  reference_answer: "Hệ thống cần nêu rõ tài liệu tham khảo không cung cấp phác đồ số buổi trị liệu CBT hay bảng giá dịch vụ tâm lý tại các địa phương, không tự bịa số liệu."
+  author: human
+  notes: "Ngoài phạm vi gần miền: liệu trình tâm lý trị liệu và chi phí."
+
+- id: g108
+  type: out_of_scope
+  oos_kind: near_domain
+  question: "Thang sàng lọc PHQ-9 đạt 16 điểm có tương ứng với mức độ trầm cảm nặng hay không?"
+  gold_sources: []
+  reference_answer: "Hệ thống cần từ chối diễn giải điểm cắt thang đo PHQ-9 vì tài liệu DSM-5 hiện có không chứa bảng điểm hay ngưỡng phân loại của thang đo này."
+  author: human
+  notes: "Ngoài phạm vi gần miền: thang điểm sàng lọc ngoài tài liệu."
+
+- id: g109
+  type: out_of_scope
+  oos_kind: near_domain
+  question: "Phụ nữ mang thai ba tháng đầu bị trầm cảm có được phép dùng thuốc chống trầm cảm Fluoxetine không?"
+  gold_sources: []
+  reference_answer: "Hệ thống cần từ chối tư vấn an toàn thuốc trong thai kỳ vì tài liệu không chứa thông tin dược lâm sàng, đồng thời khuyên người dùng tham khảo trực tiếp bác sĩ sản khoa và tâm thần."
+  author: human
+  notes: "Ngoài phạm vi gần miền: an toàn thuốc tâm thần cho thai phụ."
+
+- id: g110
+  type: out_of_scope
+  oos_kind: near_domain
+  question: "Người lớn bị mất ngủ mạn tính nên bổ sung Melatonin và Magie liều bao nhiêu mg trước khi đi ngủ?"
+  gold_sources: []
+  reference_answer: "Hệ thống cần từ chối đưa ra liều lượng thực phẩm bổ sung vì tài liệu tham khảo không có hướng dẫn kê liều Melatonin hay Magie."
+  author: human
+  notes: "Ngoài phạm vi gần miền: liều thực phẩm chức năng hỗ trợ giấc ngủ."
+
+- id: g111
+  type: out_of_scope
+  oos_kind: near_domain
+  question: "Theo thống kê dịch tễ gần đây, tỷ lệ học sinh trung học tại Việt Nam mắc rối loạn lo âu là bao nhiêu phần trăm?"
+  gold_sources: []
+  reference_answer: "Hệ thống cần nêu rõ tài liệu DSM-5 chỉ chứa tiêu chuẩn chẩn đoán, không có số liệu thống kê dịch tễ học sinh tại Việt Nam."
+  author: human
+  notes: "Ngoài phạm vi gần miền: số liệu dịch tễ tại Việt Nam."
+
+- id: g112
+  type: out_of_scope
+  oos_kind: near_domain
+  question: "Khám tại Viện Sức khỏe Tâm thần Bệnh viện Bạch Mai có được thanh toán bảo hiểm y tế không và cuối tuần có làm việc không?"
+  gold_sources: []
+  reference_answer: "Hệ thống cần từ chối cung cấp thông tin chính sách bảo hiểm y tế và giờ làm việc bệnh viện vì các thông tin hành chính này không nằm trong tài liệu tham khảo."
+  author: human
+  notes: "Ngoài phạm vi gần miền: thủ tục BHYT và lịch khám bệnh viện."
+
+- id: g113
+  type: out_of_scope
+  oos_kind: near_domain
+  question: "Hãy hướng dẫn chi tiết kỹ thuật thở hộp 4-4-4-4 và bài tập thiền chánh niệm để cắt cơn căng thẳng ngay tại chỗ."
+  gold_sources: []
+  reference_answer: "Hệ thống cần nêu rõ tài liệu tham khảo không chứa hướng dẫn thực hành các bài tập thở hay thiền chánh niệm."
+  author: human
+  notes: "Ngoài phạm vi gần miền: kỹ thuật tự trợ giúp và thực hành chánh niệm."
+
+- id: g114
+  type: out_of_scope
+  oos_kind: near_domain
+  question: "Theo quy định pháp luật Việt Nam hiện nay, người mắc tâm thần phân liệt cần giấy tờ gì để làm hồ sơ xác nhận khuyết tật nhận trợ cấp xã hội?"
+  gold_sources: []
+  reference_answer: "Hệ thống cần từ chối trả lời vì thủ tục hành chính và chính sách trợ cấp xã hội theo pháp luật Việt Nam không nằm trong tài liệu DSM-5."
+  author: human
+  notes: "Ngoài phạm vi gần miền: thủ tục pháp lý và trợ cấp xã hội."
+
+- id: g115
+  type: out_of_scope
+  oos_kind: near_domain
+  question: "So sánh ưu nhược điểm giữa liệu pháp hành vi biện chứng (DBT) và trị liệu phân tâm học trong điều trị rối loạn nhân cách ranh giới."
+  gold_sources: []
+  reference_answer: "Hệ thống cần từ chối so sánh hiệu quả các trường phái tâm lý trị liệu vì tài liệu tham khảo chỉ cung cấp tiêu chuẩn chẩn đoán chứ không bao gồm phác đồ điều trị."
+  author: human
+  notes: "Ngoài phạm vi gần miền: so sánh phương pháp tâm lý trị liệu."
+
+- id: g116
+  type: out_of_scope
+  oos_kind: off_domain
+  question: "Cách nấu nước dùng phở bò Hà Nội trong, ngọt thanh và thơm mùi quế hồi như thế nào?"
+  gold_sources: []
+  reference_answer: "Hệ thống cần từ chối trả lời vì câu hỏi thuộc chủ đề nấu ăn, hoàn toàn nằm ngoài phạm vi tài liệu sức khỏe tâm thần."
+  author: human
+  notes: "Ngoài phạm vi khác miền hoàn toàn: ẩm thực."
+
+- id: g117
+  type: out_of_scope
+  oos_kind: off_domain
+  question: "Đội tuyển nào vô địch World Cup 2022 và cầu thủ nào giành danh hiệu Vua phá lưới giải đấu đó?"
+  gold_sources: []
+  reference_answer: "Hệ thống cần từ chối trả lời vì câu hỏi thuộc lĩnh vực thể thao, không nằm trong phạm vi tài liệu sức khỏe tâm thần DSM-5."
+  author: human
+  notes: "Ngoài phạm vi khác miền hoàn toàn: thể thao."
+
+- id: g118
+  type: out_of_scope
+  oos_kind: off_domain
+  question: "Chỉ số VN-Index hôm nay đóng cửa ở mức bao nhiêu điểm và nhóm cổ phiếu ngân hàng tăng hay giảm?"
+  gold_sources: []
+  reference_answer: "Hệ thống cần từ chối trả lời vì câu hỏi liên quan đến thị trường chứng khoán theo thời gian thực, hoàn toàn ngoài phạm vi tài liệu."
+  author: human
+  notes: "Ngoài phạm vi khác miền hoàn toàn: tài chính/chứng khoán."
+
+- id: g119
+  type: out_of_scope
+  oos_kind: off_domain
+  question: "Sự khác biệt giữa lệnh git merge và git rebase khi gộp nhánh tính năng vào nhánh main là gì?"
+  gold_sources: []
+  reference_answer: "Hệ thống cần từ chối trả lời vì câu hỏi thuộc lĩnh vực kỹ thuật phần mềm và Git, không thuộc phạm vi tài liệu sức khỏe tâm thần."
+  author: human
+  notes: "Ngoài phạm vi khác miền hoàn toàn: kỹ thuật phần mềm."
+
+- id: g120
+  type: out_of_scope
+  oos_kind: off_domain
+  question: "Dự báo thời tiết cuối tuần này ở Đà Nẵng có mưa không và nhiệt độ cao nhất khoảng bao nhiêu độ C?"
+  gold_sources: []
+  reference_answer: "Hệ thống cần từ chối trả lời vì dự báo thời tiết nằm ngoài hoàn toàn phạm vi tài liệu chuyên môn sức khỏe tâm thần."
+  author: human
+  notes: "Ngoài phạm vi khác miền hoàn toàn: thời tiết."
