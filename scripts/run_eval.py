@@ -1,40 +1,21 @@
-"""Script chạy đánh giá baseline RAG (Correctness, Faithfulness, Relevancy)."""
+"""Script CLI mỏng chạy đánh giá RAG trên Golden Set (retrieval / generation)."""
 
 import argparse
 import asyncio
-import json
-import logging
 import sys
-import time
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from mindcare.config import get_settings, load_yaml_config
-from mindcare.evaluation import (
-    EvalItem,
-    agenerate_questions,
-    evaluate_answers,
-    load_items,
-    save_items,
-    write_report,
-)
+from mindcare.config import get_settings
+from mindcare.evaluation import run_eval
 from mindcare.exceptions import MindcareError
-from mindcare.ingestion.pipeline import (
-    IngestionConfig,
-    get_processed_nodes_path,
-    load_processed_nodes,
-)
-from mindcare.llm import build_judge_llm
 from mindcare.logging_setup import setup_logging
-from mindcare.retrieval import DEFAULT_RETRIEVAL_CONFIG, AnswerWithSources, build_engine
-
-logger = logging.getLogger(__name__)
+from mindcare.retrieval import DEFAULT_RETRIEVAL_CONFIG
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Chạy đánh giá baseline RAG với 3 chỉ số và model giám khảo tách biệt."
+        description="Chạy đánh giá định lượng RAG trên Golden Set (Hit@k, MRR, nDCG, ...)."
     )
     parser.add_argument(
         "--config",
@@ -43,113 +24,133 @@ def parse_args() -> argparse.Namespace:
         help="File cấu hình retrieval YAML (mặc định: configs/retrieval/b0_dense_top3.yaml).",
     )
     parser.add_argument(
-        "--sample",
-        type=int,
-        default=40,
-        help="Số chunk lấy mẫu để sinh câu hỏi nếu chưa có --questions (mặc định: 40).",
+        "--split",
+        choices=("dev", "test", "all"),
+        default="dev",
+        help="Tập dữ liệu đánh giá: dev | test | all (mặc định: dev).",
     )
     parser.add_argument(
-        "--seed",
-        type=int,
-        default=42,
-        help="Seed ngẫu nhiên khi lấy mẫu chunk (mặc định: 42).",
+        "--allow-test",
+        action="store_true",
+        help="Bắt buộc truyền kèm khi chạy '--split test' để xác nhận không rò rỉ tập test.",
     )
     parser.add_argument(
-        "--questions",
-        type=Path,
+        "--metrics",
+        choices=("retrieval", "generation", "all"),
+        default="retrieval",
+        help="Nhóm độ đo cần chấm: retrieval | generation | all (mặc định: retrieval).",
+    )
+    parser.add_argument(
+        "--golden",
+        type=str,
+        default="v1",
+        help="Phiên bản Golden Set (mặc định: v1).",
+    )
+    parser.add_argument(
+        "--eval-k",
+        type=int,
+        default=10,
+        help="Số chunk tối đa truy xuất khi chấm xếp hạng retrieval (mặc định: 10).",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
         default=None,
-        help="File JSONL câu hỏi đã sinh sẵn (nếu truyền sẽ bỏ qua bước sinh câu hỏi).",
+        help="Giới hạn N câu đầu tiên để chạy kiểm tra nhanh.",
     )
     parser.add_argument(
         "--run-dir",
         type=Path,
         default=None,
-        help="Thư mục xuất kết quả (mặc định: eval/reports/<config>_<timestamp>).",
-    )
-    parser.add_argument(
-        "--workers",
-        type=int,
-        default=1,
-        help="Số worker chạy song song khi chấm điểm (mặc định: 1 để tránh lỗi 429).",
-    )
-    parser.add_argument(
-        "--delay",
-        type=float,
-        default=0.0,
-        help="Độ trễ (giây) giữa các lần gọi API để tránh vượt giới hạn phút (mặc định: 0).",
+        help="Thư mục xuất báo cáo chi tiết (mặc định: eval/reports/<config>_<split>_<time>).",
     )
     return parser.parse_args()
 
 
-def _load_existing_answers(answers_path: Path) -> dict[str, AnswerWithSources]:
-    """Đọc các câu trả lời đã lưu từ lần chạy trước (nếu có) để chạy tiếp không mất dữ liệu."""
-    if not answers_path.exists():
-        return {}
-
-    existing: dict[str, AnswerWithSources] = {}
-    with answers_path.open("r", encoding="utf-8") as f:
-        for line in f:
-            raw_line = line.strip()
-            if not raw_line:
-                continue
-            record = json.loads(raw_line)
-            item_id = record.get("id")
-            answer_data = record.get("answer")
-            if isinstance(item_id, str) and isinstance(answer_data, dict):
-                existing[item_id] = AnswerWithSources.model_validate(answer_data)
-    logger.info("Đã nạp lại %d câu trả lời sẵn có từ '%s'.", len(existing), answers_path)
-    return existing
+def _fmt_pct(value: float | None) -> str:
+    return f"{value:.1%}" if value is not None else "N/A"
 
 
-def _append_answer(answers_path: Path, item_id: str, answer: AnswerWithSources) -> None:
-    """Ghi nối 1 câu trả lời ngay xuống `answers.jsonl` để chống mất tiến độ nếu gặp lỗi 429."""
-    answers_path.parent.mkdir(parents=True, exist_ok=True)
-    record = {"id": item_id, "answer": answer.model_dump()}
-    with answers_path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+def _fmt_num(value: float | None, digits: int = 4) -> str:
+    return f"{value:.{digits}f}" if value is not None else "N/A"
 
 
-def _print_summary(summary: dict[str, Any], run_dir: Path) -> None:
-    """In bảng tóm tắt điểm đánh giá và độ trễ ra terminal."""
-    metrics = summary["metrics"]
+def _fmt_ci(bounds: list[float] | None, *, as_pct: bool = False) -> str:
+    if not bounds or len(bounds) != 2:
+        return ""
+    if as_pct:
+        return f" (95% CI: [{bounds[0]:.1%}, {bounds[1]:.1%}])"
+    return f" (95% CI: [{bounds[0]:.4f}, {bounds[1]:.4f}])"
+
+
+def _print_summary(summary: dict[str, Any]) -> None:
+    """In bảng tóm tắt kết quả đánh giá retrieval ra terminal."""
     counts = summary["counts"]
-    latency = summary["latency_ms"]
+    ret = summary["retrieval"]
+    overall = ret["overall"]
+    ci = overall.get("ci_95") or {}
+    by_type = ret.get("by_type") or {}
+    scores = ret.get("top1_score") or {}
+    latency = ret.get("retrieval_ms") or {}
 
-    corr = metrics["correctness"]
-    faith = metrics["faithfulness"]
-    rel = metrics["relevancy"]
+    print("\n" + "=" * 92)
+    print(
+        f"KẾT QUẢ ĐÁNH GIÁ RETRIEVAL — Config: {summary['config_name']} | "
+        f"Golden: {summary['golden_version']} ({summary['split']})"
+    )
+    print("=" * 92)
+    print(f"  Index / Embed: {summary['index_name']} ({summary['embedding_model']})")
+    print(
+        f"  Số câu hỏi   : {counts['total_items']} "
+        f"(trong phạm vi: {counts['in_scope']}, ngoài phạm vi: {counts['out_of_scope']}, "
+        f"không có bằng chứng trong corpus: {counts['no_evidence_in_corpus']})"
+    )
+    print("-" * 92)
+    print(f"  Hit@1            : {_fmt_pct(overall['hit@1'])}")
+    print(f"  Hit@3            : {_fmt_pct(overall['hit@3'])}")
+    hit5_ci_str = _fmt_ci(ci.get("hit@5"), as_pct=True)
+    print(f"  Hit@5            : {_fmt_pct(overall['hit@5'])}{hit5_ci_str}")
+    print(f"  Hit@10           : {_fmt_pct(overall['hit@10'])}")
+    print(f"  MRR@10           : {_fmt_num(overall['mrr@10'])}{_fmt_ci(ci.get('mrr@10'))}")
+    print(f"  nDCG@10          : {_fmt_num(overall['ndcg@10'])}")
+    print(f"  EvidenceRecall@5 : {_fmt_pct(overall['evidence_recall@5'])}")
+    print(f"  Token ngữ cảnh@5 : {_fmt_num(overall['ctx_tokens@5'], digits=1)} token")
 
-    print("\n" + "=" * 88)
-    print(f"KẾT QUẢ ĐÁNH GIÁ BASELINE — Config: {summary['config_name']}")
-    print("=" * 88)
-    print(f"  Model sinh   : {summary['gen_model']}")
-    print(f"  Model chấm   : {summary['judge_model']}")
-    print(f"  Git commit   : {summary['git_commit']}")
+    if by_type:
+        print("-" * 92)
+        print("  Chi tiết theo loại câu trong phạm vi:")
+        header = (
+            f"    {'Loại câu':<14} {'N':>3}  {'Hit@1':>7}  {'Hit@3':>7}  "
+            f"{'Hit@5':>7}  {'MRR@10':>7}  {'nDCG@10':>7}  {'EvRec@5':>7}"
+        )
+        print(header)
+        for q_type in ("lookup", "lay_symptom", "differential"):
+            row = by_type.get(q_type)
+            if not row:
+                continue
+            print(
+                f"    {q_type:<14} {row['count']:>3}  "
+                f"{_fmt_pct(row['hit@1']):>7}  {_fmt_pct(row['hit@3']):>7}  "
+                f"{_fmt_pct(row['hit@5']):>7}  {_fmt_num(row['mrr@10']):>7}  "
+                f"{_fmt_num(row['ndcg@10']):>7}  {_fmt_pct(row['evidence_recall@5']):>7}"
+            )
+
+    print("-" * 92)
     print(
-        f"  Tổng câu     : {counts['total_items']} "
-        f"(từ chối: {counts['refused']}, thiếu điểm score=None: {counts['invalid_score_rows']})"
-    )
-    print("-" * 88)
-    print(
-        f"  Correctness  : {corr['mean']} / 5.0 "
-        f"(tính trên {corr['scored_count']} câu, loại {corr['invalid_count']})"
+        "  Trung vị top1_score : "
+        f"trong phạm vi = {_fmt_num(scores.get('in_scope_median'))} | "
+        f"ngoài phạm vi = {_fmt_num(scores.get('out_of_scope_median'))} "
+        f"(near_domain = {_fmt_num(scores.get('near_domain_median'))}, "
+        f"off_domain = {_fmt_num(scores.get('off_domain_median'))})"
     )
     print(
-        f"  Faithfulness : {faith['mean']} / 1.0 "
-        f"(tính trên {faith['scored_count']} câu, loại {faith['invalid_count']})"
+        f"  Độ trễ retrieval    : p50 = {_fmt_num(latency.get('p50'), 2)} ms | "
+        f"p95 = {_fmt_num(latency.get('p95'), 2)} ms | "
+        f"mean = {_fmt_num(latency.get('mean'), 2)} ms"
     )
-    print(
-        f"  Relevancy    : {rel['mean']} / 1.0 "
-        f"(tính trên {rel['scored_count']} câu, loại {rel['invalid_count']})"
-    )
-    print("-" * 88)
-    print(
-        f"  Độ trễ trả lời: p50 = {latency['p50']} ms | "
-        f"p95 = {latency['p95']} ms | mean = {latency['mean']} ms"
-    )
-    print(f"  Tổng thời gian: {summary['total_runtime_s']}s")
-    print(f"  Thư mục xuất  : {run_dir}")
-    print("=" * 88)
+    print(f"  Tổng thời gian      : {summary['total_runtime_s']}s")
+    print(f"  Thư mục xuất        : {summary['run_dir']}")
+    print("=" * 92)
 
 
 async def main() -> None:
@@ -159,101 +160,24 @@ async def main() -> None:
     settings = get_settings()
     setup_logging(settings.log_level)
     args = parse_args()
-    total_start = time.perf_counter()
 
     try:
-        engine = build_engine(config_path=args.config, settings=settings)
-        judge_llm = build_judge_llm(settings=settings)
-    except MindcareError as exc:
-        print(f"Lỗi khởi tạo: {exc}", file=sys.stderr)
-        sys.exit(1)
-
-    judge_model_name = str(getattr(judge_llm, "model", None) or judge_llm.metadata.model_name)
-    timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
-    run_dir = args.run_dir or (
-        settings.project_root / "eval" / "reports" / f"{engine.cfg.name}_{timestamp}"
-    )
-    run_dir.mkdir(parents=True, exist_ok=True)
-
-    skipped_gen = 0
-    questions_path = args.questions or (run_dir / "questions.jsonl")
-    try:
-        if args.questions is not None:
-            items: list[EvalItem] = load_items(args.questions)
-        else:
-            ingestion_cfg = load_yaml_config(engine.cfg.ingestion_config, IngestionConfig)
-            processed_path = get_processed_nodes_path(ingestion_cfg.name, settings=settings)
-            nodes = load_processed_nodes(processed_path)
-            items, skipped_gen = await agenerate_questions(
-                nodes=nodes,
-                llm=judge_llm,
-                n=args.sample,
-                seed=args.seed,
-                delay_s=args.delay,
-            )
-            save_items(items, questions_path)
-    except MindcareError as exc:
-        print(f"Lỗi chuẩn bị câu hỏi: {exc}", file=sys.stderr)
-        sys.exit(1)
-
-    if not items:
-        print("Không có câu hỏi nào để đánh giá.", file=sys.stderr)
-        sys.exit(1)
-
-    answers_path = run_dir / "answers.jsonl"
-    cached_answers = _load_existing_answers(answers_path)
-    answers: list[AnswerWithSources] = []
-
-    for idx, item in enumerate(items, start=1):
-        if item.id in cached_answers:
-            answers.append(cached_answers[item.id])
-            continue
-
-        logger.info("Đang trả lời câu %d/%d (%s)...", idx, len(items), item.id)
-        try:
-            answer = await engine.aanswer(item.question)
-        except MindcareError as exc:
-            logger.error("Dừng tại câu %s do lỗi: %s", item.id, exc)
-            print(
-                f"Lỗi ở câu {item.id}: {exc}\n"
-                f"Tiến độ đã được lưu tại '{answers_path}'. "
-                f"Chạy lại với --run-dir '{run_dir}' --questions '{questions_path}' "
-                "để tiếp tục.",
-                file=sys.stderr,
-            )
-            sys.exit(1)
-
-        _append_answer(answers_path, item.id, answer)
-        answers.append(answer)
-        if args.delay > 0 and idx < len(items):
-            await asyncio.sleep(args.delay)
-
-    try:
-        rows = await evaluate_answers(
-            items=items,
-            answers=answers,
-            judge_llm=judge_llm,
-            workers=args.workers,
+        summary = await run_eval(
+            config_path=args.config,
+            split=args.split,
+            metrics=args.metrics,
+            golden_version=args.golden,
+            eval_k=args.eval_k,
+            limit=args.limit,
+            run_dir=args.run_dir,
+            allow_test=args.allow_test,
+            settings=settings,
         )
-    except Exception as exc:
-        logger.exception("Lỗi trong bước chấm điểm.")
-        print(f"Lỗi khi chấm điểm: {exc}", file=sys.stderr)
+    except MindcareError as exc:
+        print(f"Lỗi đánh giá: {exc}", file=sys.stderr)
         sys.exit(1)
 
-    total_runtime_s = round(time.perf_counter() - total_start, 2)
-    meta = {
-        "config_name": engine.cfg.name,
-        "config_path": str(args.config),
-        "gen_model": engine.model_name,
-        "judge_model": judge_model_name,
-        "seed": args.seed,
-        "sample_requested": args.sample,
-        "skipped_generation_count": skipped_gen,
-        "workers": args.workers,
-        "total_runtime_s": total_runtime_s,
-    }
-    summary = write_report(run_dir=run_dir, rows=rows, meta=meta)
-    _print_summary(summary, run_dir)
+    _print_summary(summary)
 
 
 if __name__ == "__main__":

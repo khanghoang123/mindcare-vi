@@ -12,13 +12,20 @@ from typing import Literal, Self
 import yaml
 from llama_index.core.llms import LLM
 from llama_index.core.schema import MetadataMode, TextNode
+from llama_index.core.utils import get_tokenizer
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from mindcare.config import Settings, get_settings, load_yaml_config
 from mindcare.evaluation.retrieval_metrics import normalize_text, tokenize_syllables
 from mindcare.exceptions import ConfigError
 from mindcare.ingestion.loaders import Page
+from mindcare.ingestion.pipeline import (
+    IngestionConfig,
+    get_processed_nodes_path,
+    load_processed_nodes,
+)
 from mindcare.prompts import load_prompt
+from mindcare.retrieval.base import RetrievalConfig
 
 logger = logging.getLogger(__name__)
 
@@ -100,6 +107,46 @@ class GoldenSplit(BaseModel):
     test_ratio: float = Field(..., gt=0.0, lt=1.0)
     dev_ids: list[str] = Field(default_factory=list)
     test_ids: list[str] = Field(default_factory=list)
+
+
+class CorpusChunk(BaseModel):
+    """Một chunk trong corpus đã xử lý dùng để tính `R` (nDCG) và đếm token ngữ cảnh."""
+
+    chunk_id: str = Field(..., min_length=1)
+    text: str
+    normalized_text: str
+    token_count: int = Field(ge=0)
+    page: int | None = None
+
+
+def load_corpus(
+    cfg: RetrievalConfig,
+    settings: Settings | None = None,
+) -> list[CorpusChunk]:
+    """Đọc toàn bộ chunk từ `data/processed/<ingestion>.jsonl` kèm văn bản chuẩn hóa và số token."""
+    active_settings = settings or get_settings()
+    ingestion_cfg = load_yaml_config(cfg.ingestion_config, IngestionConfig)
+    processed_path = get_processed_nodes_path(ingestion_cfg.name, settings=active_settings)
+    nodes = load_processed_nodes(processed_path)
+    tokenizer = get_tokenizer()
+
+    corpus: list[CorpusChunk] = []
+    for node in nodes:
+        raw_text = node.get_content(metadata_mode=MetadataMode.NONE)
+        metadata = node.metadata or {}
+        chunk_id = str(metadata.get("chunk_id") or node.node_id)
+        page = _parse_page(metadata.get("page"))
+        corpus.append(
+            CorpusChunk(
+                chunk_id=chunk_id,
+                text=raw_text,
+                normalized_text=normalize_text(raw_text),
+                token_count=len(tokenizer(raw_text)),
+                page=page,
+            )
+        )
+    logger.info("Đã nạp corpus gồm %d chunk từ '%s'.", len(corpus), processed_path)
+    return corpus
 
 
 def get_golden_yaml_path(version: str = "v1", settings: Settings | None = None) -> Path:

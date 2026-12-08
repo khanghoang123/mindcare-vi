@@ -9,7 +9,12 @@ from mindcare.retrieval.base import (
 )
 from mindcare.retrieval.citations import format_citation
 from mindcare.retrieval.dense import DenseRetriever
-from mindcare.retrieval.engine import DEFAULT_RETRIEVAL_CONFIG, RagEngine, build_engine
+from mindcare.retrieval.engine import (
+    DEFAULT_RETRIEVAL_CONFIG,
+    RagEngine,
+    build_engine,
+    build_retriever,
+)
 
 __all__ = [
     "DEFAULT_RETRIEVAL_CONFIG",
@@ -21,5 +26,6 @@ __all__ = [
     "Retriever",
     "RetrieverParams",
     "build_engine",
+    "build_retriever",
     "format_citation",
 ]

@@ -2,6 +2,7 @@
 
 from mindcare.evaluation.datasets import (
     AuthorType,
+    CorpusChunk,
     DisorderLabel,
     EvalItem,
     GoldenItem,
@@ -18,6 +19,7 @@ from mindcare.evaluation.datasets import (
     get_golden_yaml_path,
     get_labels_path,
     get_split_path,
+    load_corpus,
     load_golden,
     load_items,
     load_labels,
@@ -27,11 +29,29 @@ from mindcare.evaluation.datasets import (
     validate_golden,
 )
 from mindcare.evaluation.generation_metrics import evaluate_answers
-from mindcare.evaluation.report import write_report
-from mindcare.evaluation.retrieval_metrics import normalize_text, tokenize_syllables
+from mindcare.evaluation.report import (
+    RetrievalEvalRow,
+    save_run_summary,
+    summarize_retrieval,
+    write_report,
+    write_retrieval_report,
+)
+from mindcare.evaluation.retrieval_metrics import (
+    bootstrap_ci,
+    count_relevant_in_corpus,
+    evidence_recall_at_k,
+    hit_at_k,
+    mrr_at_k,
+    ndcg_at_k,
+    normalize_text,
+    relevance_flags,
+    tokenize_syllables,
+)
+from mindcare.evaluation.runner import MetricsMode, SplitName, run_eval, run_retrieval_eval
 
 __all__ = [
     "AuthorType",
+    "CorpusChunk",
     "DisorderLabel",
     "EvalItem",
     "GoldSource",
@@ -39,24 +59,40 @@ __all__ = [
     "GoldenSplit",
     "GroupLabel",
     "LabelsSchema",
+    "MetricsMode",
     "OosKind",
     "QuestionType",
+    "RetrievalEvalRow",
     "SectionType",
+    "SplitName",
     "agenerate_questions",
+    "bootstrap_ci",
     "check_evidence_in_nodes",
+    "count_relevant_in_corpus",
     "evaluate_answers",
+    "evidence_recall_at_k",
     "find_evidence_matches",
     "get_golden_yaml_path",
     "get_labels_path",
     "get_split_path",
+    "hit_at_k",
+    "load_corpus",
     "load_golden",
     "load_items",
     "load_labels",
     "make_split",
+    "mrr_at_k",
+    "ndcg_at_k",
     "normalize_text",
+    "relevance_flags",
+    "run_eval",
+    "run_retrieval_eval",
     "save_items",
+    "save_run_summary",
     "save_split",
+    "summarize_retrieval",
     "tokenize_syllables",
     "validate_golden",
     "write_report",
+    "write_retrieval_report",
 ]
