@@ -1,0 +1,8 @@
+name: judge_v1
+judge_profile: gemini
+temperature: 0.0
+faithfulness: claims
+prompts:
+  faithfulness: judge_faithfulness.v1
+  refusal: judge_refusal.v1
+correctness_pass: 4.0

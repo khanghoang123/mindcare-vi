@@ -23,6 +23,7 @@ from mindcare.evaluation.judge import (
 )
 from mindcare.evaluation.report import (
     RetrievalEvalRow,
+    append_test_log,
     save_run_summary,
     write_eval_report,
 )
@@ -391,6 +392,8 @@ async def run_eval(
     )
     if split in {"dev", "test"} and limit is None:
         save_run_summary(summary, settings=active_settings)
+    if split == "test" and limit is None:
+        append_test_log(summary, settings=active_settings)
 
     summary["run_dir"] = target_dir.as_posix()
     return summary

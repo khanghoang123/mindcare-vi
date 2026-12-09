@@ -424,3 +424,38 @@ def save_run_summary(
     )
     logger.info("Đã lưu bản tổng hợp run tại '%s'.", target)
     return target
+
+
+def append_test_log(
+    summary: dict[str, Any],
+    settings: Settings | None = None,
+) -> Path:
+    """Ghi nối 1 dòng vào `eval/results/test_log.md` mỗi lần chạy đánh giá trên tập `test`."""
+    active_settings = settings or get_settings()
+    log_path = active_settings.project_root / "eval" / "results" / "test_log.md"
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+
+    if not log_path.exists():
+        header = (
+            "# Nhật ký các lần chạy đánh giá trên tập `test`\n\n"
+            "| Thời điểm (UTC) | Cấu hình | Golden | Nhóm độ đo | Số câu | Judge |\n"
+            "|---|---|---|---|---:|---|\n"
+        )
+        log_path.write_text(header, encoding="utf-8")
+
+    created_at = str(summary.get("created_at", datetime.now(UTC).isoformat()))[:19]
+    config_name = str(summary.get("config_name", ""))
+    golden_ver = str(summary.get("golden_version", ""))
+    metrics_mode = str(summary.get("metrics", ""))
+    total_items = summary.get("counts", {}).get("total_items", "")
+    judge_meta = summary.get("judge") or {}
+    judge_name = judge_meta.get("config_name", "-")
+
+    line = (
+        f"| `{created_at}` | `{config_name}` | `{golden_ver}` | "
+        f"`{metrics_mode}` | {total_items} | `{judge_name}` |\n"
+    )
+    with log_path.open("a", encoding="utf-8") as f:
+        f.write(line)
+    logger.info("Đã ghi nhật ký chạy tập test tại '%s'.", log_path)
+    return log_path
