@@ -12,32 +12,10 @@ from pydantic import BaseModel
 
 from mindcare.config import Settings, get_settings
 from mindcare.evaluation.datasets import QuestionType
+from mindcare.evaluation.generation_metrics import GenerationEvalRow
 from mindcare.evaluation.retrieval_metrics import bootstrap_ci
 
 logger = logging.getLogger(__name__)
-
-CSV_FIELDNAMES = [
-    "id",
-    "status",
-    "refused",
-    "source_chunk_id",
-    "source_page",
-    "top1_score",
-    "latency_ms",
-    "correctness_score",
-    "correctness_passing",
-    "faithfulness_score",
-    "faithfulness_passing",
-    "relevancy_score",
-    "relevancy_passing",
-    "question",
-    "reference_answer",
-    "generated_answer",
-    "retrieved_chunk_ids",
-    "correctness_feedback",
-    "faithfulness_feedback",
-    "relevancy_feedback",
-]
 
 
 class RetrievalEvalRow(BaseModel):
@@ -83,6 +61,13 @@ def _mean_or_none(values: Sequence[float], *, digits: int = 4) -> float | None:
     if not values:
         return None
     return round(sum(values) / len(values), digits)
+
+
+def _rate_or_none(flags: Sequence[bool], *, digits: int = 4) -> float | None:
+    """Tính tỷ lệ True trên một dãy boolean (trả `None` nếu rỗng)."""
+    if not flags:
+        return None
+    return round(sum(1 for flag in flags if flag) / len(flags), digits)
 
 
 def _aggregate_retrieval_subset(rows: Sequence[RetrievalEvalRow]) -> dict[str, Any]:
@@ -168,57 +153,241 @@ def summarize_retrieval(
     }
 
 
-def write_retrieval_report(
-    run_dir: str | Path,
-    rows: Sequence[RetrievalEvalRow],
-    meta: dict[str, Any],
-) -> dict[str, Any]:
-    """Ghi `retrieval.csv` (header lấy từ `RetrievalEvalRow.model_fields`) và `summary.json`."""
-    target_dir = Path(run_dir)
-    target_dir.mkdir(parents=True, exist_ok=True)
+def _aggregate_generation_subset(rows: Sequence[GenerationEvalRow]) -> dict[str, Any]:
+    """Tổng hợp các độ đo generation trên một tập con câu hỏi trong phạm vi."""
+    corr_scores = [r.correctness_score for r in rows if r.correctness_score is not None]
+    corr_pass = [r.correctness_passing for r in rows if r.correctness_passing is not None]
+    faith_scores = [r.faithfulness_score for r in rows if r.faithfulness_score is not None]
+    rel_scores = [r.relevancy_score for r in rows if r.relevancy_score is not None]
+    has_ev_flags = [
+        r.has_evidence_in_context for r in rows if r.has_evidence_in_context is not None
+    ]
 
-    fieldnames = list(RetrievalEvalRow.model_fields)
-    csv_path = target_dir / "retrieval.csv"
-    with csv_path.open("w", encoding="utf-8-sig", newline="") as f:
+    return {
+        "count": len(rows),
+        "correctness_mean": _mean_or_none(corr_scores),
+        "correctness_pass_rate": _rate_or_none(corr_pass),
+        "faithfulness_mean": _mean_or_none(faith_scores),
+        "relevancy_mean": _mean_or_none(rel_scores),
+        "has_evidence_rate": _rate_or_none(has_ev_flags),
+    }
+
+
+def summarize_generation(
+    rows: Sequence[GenerationEvalRow],
+    *,
+    faithfulness_mode: str = "claims",
+    correctness_pass: float = 4.0,
+    llm_calls: dict[str, int] | None = None,
+) -> dict[str, Any]:
+    """Tổng hợp độ đo generation, so sánh faithfulness, tỷ lệ từ chối và ma trận quy lỗi."""
+    in_scope = [row for row in rows if row.type != "out_of_scope"]
+    out_of_scope = [row for row in rows if row.type == "out_of_scope"]
+
+    corr_scores = [r.correctness_score for r in in_scope if r.correctness_score is not None]
+    corr_pass = [r.correctness_passing for r in in_scope if r.correctness_passing is not None]
+    rel_scores = [r.relevancy_score for r in in_scope if r.relevancy_score is not None]
+
+    faith_scores = [r.faithfulness_score for r in in_scope if r.faithfulness_score is not None]
+    faith_pass = [r.faithfulness_passing for r in in_scope if r.faithfulness_passing is not None]
+    no_claims_count = sum(1 for r in in_scope if r.faithfulness_status == "no_claims")
+
+    claims_scores = [
+        r.faithfulness_claims_score for r in in_scope if r.faithfulness_claims_score is not None
+    ]
+    claims_pass = [
+        r.faithfulness_claims_passing for r in in_scope if r.faithfulness_claims_passing is not None
+    ]
+    li_scores = [
+        r.faithfulness_llamaindex_score
+        for r in in_scope
+        if r.faithfulness_llamaindex_score is not None
+    ]
+
+    overall: dict[str, Any] = {
+        "correctness": {
+            "mean": _mean_or_none(corr_scores),
+            "pass_rate": _rate_or_none(corr_pass),
+            "scored_count": len(corr_scores),
+            "scale": 5.0,
+            "pass_threshold": correctness_pass,
+        },
+        "relevancy": {
+            "mean": _mean_or_none(rel_scores),
+            "scored_count": len(rel_scores),
+            "scale": 1.0,
+        },
+        "faithfulness": {
+            "mode": faithfulness_mode,
+            "mean": _mean_or_none(faith_scores),
+            "pass_rate": _rate_or_none(faith_pass),
+            "scored_count": len(faith_scores),
+            "no_claims_count": no_claims_count,
+            "scale": 1.0,
+        },
+    }
+
+    if claims_scores or no_claims_count:
+        overall["faithfulness_claims"] = {
+            "mean": _mean_or_none(claims_scores),
+            "pass_rate": _rate_or_none(claims_pass),
+            "scored_count": len(claims_scores),
+            "no_claims_count": no_claims_count,
+        }
+    if li_scores:
+        overall["faithfulness_llamaindex"] = {
+            "mean": _mean_or_none(li_scores),
+            "scored_count": len(li_scores),
+        }
+
+    ref_pass = [r.refusal_passing for r in out_of_scope if r.refusal_passing is not None]
+    by_oos_kind: dict[str, Any] = {}
+    for kind in ("near_domain", "off_domain"):
+        subset = [r for r in out_of_scope if r.oos_kind == kind]
+        if subset:
+            subset_pass = [r.refusal_passing for r in subset if r.refusal_passing is not None]
+            by_oos_kind[kind] = {
+                "count": len(subset),
+                "passed_count": sum(1 for ok in subset_pass if ok),
+                "scored_count": len(subset_pass),
+                "pass_rate": _rate_or_none(subset_pass),
+            }
+
+    overall["refusal"] = {
+        "pass_rate": _rate_or_none(ref_pass),
+        "passed_count": sum(1 for ok in ref_pass if ok),
+        "scored_count": len(ref_pass),
+        "engine_refused_count": sum(1 for r in out_of_scope if r.refused),
+        "by_oos_kind": by_oos_kind,
+    }
+
+    by_type: dict[str, Any] = {}
+    for q_type in ("lookup", "lay_symptom", "differential"):
+        subset = [r for r in in_scope if r.type == q_type]
+        if subset:
+            by_type[q_type] = _aggregate_generation_subset(subset)
+
+    error_attribution = {
+        "correct_with_evidence": sum(
+            1 for r in in_scope if r.error_bucket == "correct_with_evidence"
+        ),
+        "llm_error": sum(1 for r in in_scope if r.error_bucket == "llm_error"),
+        "correct_without_evidence": sum(
+            1 for r in in_scope if r.error_bucket == "correct_without_evidence"
+        ),
+        "retrieval_miss": sum(1 for r in in_scope if r.error_bucket == "retrieval_miss"),
+        "unscored": sum(1 for r in in_scope if r.error_bucket == "unscored"),
+    }
+
+    latencies = [row.latency_ms for row in rows]
+    return {
+        "counts": {
+            "total_items": len(rows),
+            "in_scope": len(in_scope),
+            "out_of_scope": len(out_of_scope),
+            "refused_in_scope": sum(1 for r in in_scope if r.refused),
+            "refused_out_of_scope": sum(1 for r in out_of_scope if r.refused),
+            "no_claims": no_claims_count,
+            "error_rows": sum(
+                1 for r in rows if r.status in {"error", "parse_error", "partial_error"}
+            ),
+        },
+        "overall": overall,
+        "by_type": by_type,
+        "error_attribution": error_attribution,
+        "latency_ms": {
+            "mean": _mean_or_none(latencies, digits=2),
+            "p50": _percentile(latencies, 50.0, digits=2),
+            "p95": _percentile(latencies, 95.0, digits=2),
+        },
+        "llm_calls": llm_calls or {},
+    }
+
+
+def _write_pydantic_csv(path: Path, model_cls: type[BaseModel], rows: Sequence[BaseModel]) -> None:
+    """Ghi danh sách bản ghi Pydantic ra CSV `utf-8-sig` theo đúng thứ tự trường của schema."""
+    fieldnames = list(model_cls.model_fields)
+    with path.open("w", encoding="utf-8-sig", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
         for row in rows:
             writer.writerow(row.model_dump())
 
-    in_scope_count = sum(1 for row in rows if row.type != "out_of_scope")
-    oos_count = len(rows) - in_scope_count
-    no_ev_count = sum(1 for row in rows if row.n_relevant_in_corpus == 0)
+
+def write_eval_report(
+    run_dir: str | Path,
+    *,
+    meta: dict[str, Any],
+    retrieval_rows: Sequence[RetrievalEvalRow] | None = None,
+    generation_rows: Sequence[GenerationEvalRow] | None = None,
+    faithfulness_mode: str = "claims",
+    correctness_pass: float = 4.0,
+    llm_calls: dict[str, int] | None = None,
+) -> dict[str, Any]:
+    """Ghi `retrieval.csv`, `generation.csv` (nếu có) và `summary.json` vào thư mục báo cáo."""
+    target_dir = Path(run_dir)
+    target_dir.mkdir(parents=True, exist_ok=True)
 
     normalized_meta = dict(meta)
     if "config_path" in normalized_meta:
         normalized_meta["config_path"] = Path(str(normalized_meta["config_path"])).as_posix()
 
+    if retrieval_rows is not None:
+        _write_pydantic_csv(target_dir / "retrieval.csv", RetrievalEvalRow, retrieval_rows)
+    if generation_rows is not None:
+        _write_pydantic_csv(target_dir / "generation.csv", GenerationEvalRow, generation_rows)
+
+    base_rows = retrieval_rows if retrieval_rows is not None else (generation_rows or [])
+    in_scope_count = sum(1 for row in base_rows if row.type != "out_of_scope")
+    oos_count = len(base_rows) - in_scope_count
+    counts: dict[str, int] = {
+        "total_items": len(base_rows),
+        "in_scope": in_scope_count,
+        "out_of_scope": oos_count,
+    }
+    if retrieval_rows is not None:
+        counts["no_evidence_in_corpus"] = sum(
+            1 for row in retrieval_rows if row.n_relevant_in_corpus == 0
+        )
+
     summary: dict[str, Any] = {
         "created_at": datetime.now(UTC).isoformat(),
         **normalized_meta,
-        "counts": {
-            "total_items": len(rows),
-            "in_scope": in_scope_count,
-            "out_of_scope": oos_count,
-            "no_evidence_in_corpus": no_ev_count,
-        },
-        "retrieval": summarize_retrieval(rows),
+        "counts": counts,
     }
+    if retrieval_rows is not None:
+        summary["retrieval"] = summarize_retrieval(retrieval_rows)
+    if generation_rows is not None:
+        summary["generation"] = summarize_generation(
+            generation_rows,
+            faithfulness_mode=faithfulness_mode,
+            correctness_pass=correctness_pass,
+            llm_calls=llm_calls,
+        )
 
     summary_path = target_dir / "summary.json"
     summary_path.write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
-    logger.info("Đã xuất báo cáo retrieval tại '%s' và '%s'.", csv_path, summary_path)
+    logger.info("Đã xuất báo cáo đánh giá tại '%s'.", target_dir)
     return summary
+
+
+def write_retrieval_report(
+    run_dir: str | Path,
+    rows: Sequence[RetrievalEvalRow],
+    meta: dict[str, Any],
+) -> dict[str, Any]:
+    """Ghi báo cáo retrieval (`retrieval.csv` và `summary.json`)."""
+    return write_eval_report(run_dir=run_dir, meta=meta, retrieval_rows=rows)
 
 
 def save_run_summary(
     summary: dict[str, Any],
     settings: Settings | None = None,
 ) -> Path:
-    """Lưu bản tổng hợp nhẹ (chỉ số đo, không có văn bản) vào `eval/results/runs/`."""
+    """Lưu bản tổng hợp nhẹ vào `eval/results/runs/`, gộp giữ lại nhánh đã đo trước đó nếu có."""
     active_settings = settings or get_settings()
     runs_dir = active_settings.project_root / "eval" / "results" / "runs"
     runs_dir.mkdir(parents=True, exist_ok=True)
@@ -227,76 +396,31 @@ def save_run_summary(
     split = str(summary["split"])
     golden_version = str(summary["golden_version"])
     target = runs_dir / f"{config_name}__{split}__golden-{golden_version}.json"
+
+    merged = dict(summary)
+    if target.exists():
+        try:
+            existing = json.loads(target.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            existing = {}
+        if isinstance(existing, dict):
+            if "retrieval" not in merged and "retrieval" in existing:
+                merged["retrieval"] = existing["retrieval"]
+                if "no_evidence_in_corpus" in existing.get("counts", {}):
+                    merged.setdefault("counts", {})["no_evidence_in_corpus"] = existing["counts"][
+                        "no_evidence_in_corpus"
+                    ]
+            if "generation" not in merged and "generation" in existing:
+                merged["generation"] = existing["generation"]
+                for key in ("generator_model", "judge"):
+                    if key not in merged and key in existing:
+                        merged[key] = existing[key]
+            if "retrieval" in merged and "generation" in merged:
+                merged["metrics"] = "all"
+
     target.write_text(
-        json.dumps(summary, ensure_ascii=False, indent=2) + "\n",
+        json.dumps(merged, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     logger.info("Đã lưu bản tổng hợp run tại '%s'.", target)
     return target
-
-
-def _summarize_metric(
-    rows: Sequence[dict[str, Any]],
-    score_key: str,
-    scale: float,
-) -> dict[str, Any]:
-    """Tính trung bình và đếm số câu hợp lệ/bị loại cho một độ đo (tương thích baseline cũ)."""
-    non_refused = [row for row in rows if not row.get("refused")]
-    valid_scores = [float(row[score_key]) for row in non_refused if row.get(score_key) is not None]
-    invalid_count = len(non_refused) - len(valid_scores)
-    mean_val = round(sum(valid_scores) / len(valid_scores), 4) if valid_scores else None
-    return {
-        "mean": mean_val,
-        "scale": scale,
-        "scored_count": len(valid_scores),
-        "invalid_count": invalid_count,
-    }
-
-
-def write_report(
-    run_dir: str | Path,
-    rows: Sequence[dict[str, Any]],
-    meta: dict[str, Any],
-) -> dict[str, Any]:
-    """Ghi `results.csv` và `summary.json` (bản tương thích tạm cho pipeline baseline cũ)."""
-    target_dir = Path(run_dir)
-    target_dir.mkdir(parents=True, exist_ok=True)
-
-    csv_path = target_dir / "results.csv"
-    with csv_path.open("w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=CSV_FIELDNAMES, extrasaction="ignore")
-        writer.writeheader()
-        for row in rows:
-            writer.writerow(row)
-
-    latencies = [float(row["latency_ms"]) for row in rows if row.get("latency_ms") is not None]
-    refused_count = sum(1 for row in rows if row.get("refused"))
-    invalid_rows_count = sum(1 for row in rows if row.get("status") == "invalid_score")
-
-    summary: dict[str, Any] = {
-        "created_at": datetime.now(UTC).isoformat(),
-        **meta,
-        "counts": {
-            "total_items": len(rows),
-            "refused": refused_count,
-            "invalid_score_rows": invalid_rows_count,
-        },
-        "metrics": {
-            "correctness": _summarize_metric(rows, "correctness_score", scale=5.0),
-            "faithfulness": _summarize_metric(rows, "faithfulness_score", scale=1.0),
-            "relevancy": _summarize_metric(rows, "relevancy_score", scale=1.0),
-        },
-        "latency_ms": {
-            "mean": round(sum(latencies) / len(latencies), 2) if latencies else None,
-            "p50": _percentile(latencies, 50.0),
-            "p95": _percentile(latencies, 95.0),
-        },
-    }
-
-    summary_path = target_dir / "summary.json"
-    summary_path.write_text(
-        json.dumps(summary, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    logger.info("Đã xuất báo cáo đánh giá tại '%s' và '%s'.", csv_path, summary_path)
-    return summary
