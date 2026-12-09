@@ -18,6 +18,8 @@ from mindcare.llm import build_llm
 
 logger = logging.getLogger(__name__)
 
+DEFAULT_INGESTION_CONFIG = Path("configs/ingestion/b0_token512.yaml")
+
 SUMMARY_EXTRACT_TEMPLATE = (
     "Dưới đây là nội dung của phần:\n"
     "{context_str}\n\n"
@@ -37,8 +39,17 @@ class IngestionConfig(BaseModel):
     use_summary_extractor: bool = Field(default=False)
 
 
-def load_cleaned_documents(settings: Settings | None = None) -> list[Document]:
-    """Đọc các trang đã làm sạch từ `data/interim/dsm5_cleaned.jsonl` thành danh sách `Document`."""
+def get_processed_nodes_path(
+    config_name: str,
+    settings: Settings | None = None,
+) -> Path:
+    """Trả về đường dẫn file JSONL chứa TextNode đã tách (`data/processed/<config_name>.jsonl`)."""
+    active_settings = settings or get_settings()
+    return active_settings.processed_dir / f"{config_name}.jsonl"
+
+
+def load_cleaned_pages(settings: Settings | None = None) -> list[Page]:
+    """Đọc các trang đã làm sạch từ `data/interim/dsm5_cleaned.jsonl`."""
     active_settings = settings or get_settings()
     jsonl_path = active_settings.interim_dir / "dsm5_cleaned.jsonl"
 
@@ -55,16 +66,19 @@ def load_cleaned_documents(settings: Settings | None = None) -> list[Document]:
             if raw_line:
                 pages.append(Page.model_validate_json(raw_line))
     logger.info("Đã nạp %d trang sạch từ '%s'.", len(pages), jsonl_path)
+    return pages
 
-    documents: list[Document] = []
-    for page in pages:
-        doc = Document(
+
+def load_cleaned_documents(settings: Settings | None = None) -> list[Document]:
+    """Chuyển các trang đã làm sạch thành danh sách `Document`, mỗi trang một `Document`."""
+    return [
+        Document(
             text=page.text,
             doc_id=f"dsm5_page_{page.page_number}",
             metadata={"page": page.page_number},
         )
-        documents.append(doc)
-    return documents
+        for page in load_cleaned_pages(settings)
+    ]
 
 
 def _load_or_create_cache(cache_path: Path) -> IngestionCache:
@@ -83,7 +97,7 @@ def _load_or_create_cache(cache_path: Path) -> IngestionCache:
 
 
 def run_ingestion(
-    config_path: str | Path = "configs/ingestion/b0_token512.yaml",
+    config_path: str | Path = DEFAULT_INGESTION_CONFIG,
     settings: Settings | None = None,
 ) -> list[TextNode]:
     """Chạy IngestionPipeline để tách đoạn văn bản, lưu cache và ghi file JSONL."""
@@ -136,9 +150,11 @@ def run_ingestion(
         node.id_ = chunk_id
         node.metadata["config"] = cfg.name
         node.metadata["chunk_id"] = chunk_id
+        node.excluded_embed_metadata_keys = ["page", "config", "chunk_id"]
+        node.excluded_llm_metadata_keys = ["config", "chunk_id"]
         nodes.append(node)
 
-    output_path = active_settings.processed_dir / f"{cfg.name}.jsonl"
+    output_path = get_processed_nodes_path(cfg.name, settings=active_settings)
     with output_path.open("w", encoding="utf-8") as f:
         for node in nodes:
             f.write(json.dumps(node.to_dict(), ensure_ascii=False) + "\n")

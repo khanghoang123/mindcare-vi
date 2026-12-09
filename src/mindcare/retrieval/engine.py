@@ -1,17 +1,17 @@
-"""RAG Engine tách bạch truy xuất và tổng hợp câu trả lời có trích nguồn (Tab 02)."""
+"""RAG Engine tách bạch truy xuất và tổng hợp câu trả lời có trích nguồn."""
 
 import asyncio
 import logging
 import time
 from pathlib import Path
 
-from llama_index.core import PromptTemplate, get_response_synthesizer
+from llama_index.core import PromptTemplate, VectorStoreIndex, get_response_synthesizer
 from llama_index.core.llms import LLM
 from llama_index.core.response_synthesizers import BaseSynthesizer, ResponseMode
 from llama_index.core.schema import NodeWithScore, TextNode
 
 from mindcare.config import Settings, get_settings, load_yaml_config
-from mindcare.exceptions import LLMUnavailableError, MindcareError
+from mindcare.exceptions import ConfigError, LLMUnavailableError, MindcareError
 from mindcare.indexing.vector_store import load_persisted_index
 from mindcare.llm.factory import build_llm
 from mindcare.prompts.loader import load_prompt
@@ -82,10 +82,15 @@ class RagEngine:
                 f"Không thể gọi mô hình LLM '{self.model_name}' để tổng hợp câu trả lời: {exc}"
             ) from exc
 
+        raw_answer = getattr(response, "response", None)
+        answer_text = raw_answer.strip() if isinstance(raw_answer, str) else ""
+        if not answer_text:
+            raise LLMUnavailableError(f"Mô hình LLM '{self.model_name}' trả về phản hồi rỗng.")
+
         latency_ms = (time.perf_counter() - start) * 1000.0
         return AnswerWithSources(
             question=question,
-            answer=str(response).strip(),
+            answer=answer_text,
             chunks=chunks,
             refused=False,
             model=self.model_name,
@@ -97,28 +102,42 @@ class RagEngine:
         return asyncio.run(self.aanswer(question))
 
 
+def build_retriever(
+    cfg: RetrievalConfig,
+    index: VectorStoreIndex,
+    top_k: int | None = None,
+    use_cutoff: bool = True,
+) -> Retriever:
+    """Tạo bộ truy xuất theo `cfg.retrieval.mode` (eval có thể ghi đè `top_k=10, use_cutoff=False`)."""
+    resolved_top_k = top_k if top_k is not None else cfg.retrieval.similarity_top_k
+    cutoff = cfg.retrieval.similarity_cutoff if use_cutoff else None
+
+    if cfg.retrieval.mode == "dense":
+        return DenseRetriever(index=index, top_k=resolved_top_k, cutoff=cutoff)
+
+    raise ConfigError(f"Chưa hỗ trợ chế độ truy xuất '{cfg.retrieval.mode}'.")
+
+
 def build_engine(
     config_path: str | Path = DEFAULT_RETRIEVAL_CONFIG,
     settings: Settings | None = None,
     llm: LLM | None = None,
+    index: VectorStoreIndex | None = None,
 ) -> RagEngine:
     """Khởi tạo trọn bộ `RagEngine` từ file cấu hình `configs/retrieval/*.yaml`."""
     active_settings = settings or get_settings()
     cfg = load_yaml_config(config_path, RetrievalConfig)
 
-    index = load_persisted_index(
+    active_index = index or load_persisted_index(
         cfg.index_name,
         cfg.embedding_model,
         settings=active_settings,
+        expected_ingestion_config=Path(cfg.ingestion_config).stem,
     )
     active_llm = llm or build_llm(settings=active_settings)
     prompt = load_prompt(cfg.prompt)
 
-    retriever = DenseRetriever(
-        index=index,
-        top_k=cfg.retrieval.similarity_top_k,
-        cutoff=cfg.retrieval.similarity_cutoff,
-    )
+    retriever = build_retriever(cfg, active_index)
     synthesizer = get_response_synthesizer(
         llm=active_llm,
         response_mode=ResponseMode(cfg.response_mode),

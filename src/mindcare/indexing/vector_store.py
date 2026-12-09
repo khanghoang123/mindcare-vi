@@ -1,4 +1,4 @@
-"""Quản lý StorageContext, metadata chỉ mục và nạp VectorStoreIndex từ đĩa (Tuần 1-3)."""
+"""Quản lý StorageContext, metadata chỉ mục và nạp VectorStoreIndex từ đĩa."""
 
 import json
 import logging
@@ -91,6 +91,7 @@ def load_persisted_index(
     embed_model_name: str = DEFAULT_EMBED_MODEL,
     settings: Settings | None = None,
     embed_model: BaseEmbedding | None = None,
+    expected_ingestion_config: str | None = None,
 ) -> VectorStoreIndex:
     """Nạp `VectorStoreIndex` từ đĩa mà không phụ thuộc vào gói `ingestion/`."""
     persist_dir = get_index_persist_dir(index_name, settings=settings)
@@ -107,8 +108,18 @@ def load_persisted_index(
             f"index được dựng bằng '{meta.embed_model}', "
             f"nhưng đang yêu cầu nạp bằng '{embed_model_name}'."
         )
+    if (
+        meta is not None
+        and expected_ingestion_config is not None
+        and meta.ingestion_config != expected_ingestion_config
+    ):
+        raise ConfigError(
+            f"Lệch cấu hình ingestion cho index '{index_name}': "
+            f"index được dựng từ '{meta.ingestion_config}', "
+            f"nhưng cấu hình retrieval đang trỏ tới '{expected_ingestion_config}'."
+        )
 
-    active_embed_model = embed_model or get_embed_model(embed_model_name)
+    active_embed_model = embed_model or get_embed_model(embed_model_name, settings=settings)
     logger.info("Đang nạp VectorStoreIndex sẵn có từ '%s'...", persist_dir)
     storage_context = create_storage_context(persist_dir=persist_dir)
     loaded_index = load_index_from_storage(

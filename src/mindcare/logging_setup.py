@@ -29,9 +29,9 @@ class JsonFormatter(logging.Formatter):
 
 
 def setup_logging(level: str = "INFO") -> None:
-    """Thiết lập logging chuẩn hóa ra stdout với định dạng JSON."""
+    """Thiết lập logging chuẩn hóa ra stderr với định dạng JSON."""
     numeric_level = getattr(logging, level.upper(), logging.INFO)
-    handler = logging.StreamHandler(sys.stdout)
+    handler = logging.StreamHandler(sys.stderr)
     handler.setFormatter(JsonFormatter())
 
     root_logger = logging.getLogger()

@@ -1,0 +1,264 @@
+version: v1
+sections:
+  - criteria
+  - specifiers
+  - differential
+  - notes
+  - coding
+  - other
+
+groups:
+  - id: "01"
+    name: "Rối loạn phát triển thần kinh"
+  - id: "02"
+    name: "Rối loạn phổ tâm thần phân liệt và các rối loạn loạn thần ngắn"
+  - id: "03"
+    name: "Rối loạn lưỡng cực và các rối loạn liên quan"
+  - id: "04"
+    name: "Rối loạn trầm cảm"
+  - id: "05"
+    name: "Rối loạn lo âu"
+  - id: "06"
+    name: "Rối loạn ám ảnh – cưỡng bức và các rối loạn liên quan"
+  - id: "07"
+    name: "Các rối loạn liên quan đến chấn thương và stress"
+  - id: "08"
+    name: "Các rối loạn phân ly"
+  - id: "09"
+    name: "Rối loạn triệu chứng cơ thể và các rối loạn liên quan"
+  - id: "10"
+    name: "Rối loạn ăn và nuôi dưỡng"
+  - id: "11"
+    name: "Rối loạn bài tiết"
+  - id: "12"
+    name: "Rối loạn thức – ngủ"
+  - id: "13"
+    name: "Rối loạn tình dục"
+  - id: "14"
+    name: "Rối loạn hành vi gây rối, kiểm soát xung động và đạo đức"
+  - id: "15"
+    name: "Các rối loạn nghiện và liên quan đến chất"
+  - id: "16"
+    name: "Rối loạn thần kinh - nhận thức"
+  - id: "17"
+    name: "Rối loạn nhân cách"
+
+disorders:
+  # Chương 01: Rối loạn phát triển thần kinh
+  - id: autism
+    name: "Rối loạn phổ tự kỉ"
+    group: "01"
+    pages: [13, 14]
+  - id: adhd
+    name: "Rối loạn tăng động/giảm chú ý"
+    group: "01"
+    pages: [14, 15, 16, 17]
+
+  # Chương 02: Rối loạn phổ tâm thần phân liệt và các rối loạn loạn thần ngắn
+  - id: brief_psychotic
+    name: "Rối loạn loạn thần ngắn"
+    group: "02"
+    pages: [20, 21]
+  - id: schizophrenia
+    name: "Tâm thần phân liệt"
+    group: "02"
+    pages: [22, 23]
+  - id: schizoaffective
+    name: "Rối loạn cảm xúc phân liệt"
+    group: "02"
+    pages: [23, 24]
+
+  # Chương 03: Rối loạn lưỡng cực và các rối loạn liên quan
+  - id: bipolar_1
+    name: "Rối loạn lưỡng cực I"
+    group: "03"
+    pages: [26, 27, 28, 29]
+  - id: bipolar_2
+    name: "Rối loạn lưỡng cực II"
+    group: "03"
+    pages: [29, 30, 31, 32]
+  - id: cyclothymic
+    name: "Rối loạn khí sắc chu kì"
+    group: "03"
+    pages: [32, 33]
+
+  # Chương 04: Rối loạn trầm cảm
+  - id: dmdd
+    name: "Rối loạn điều chỉnh khí sắc"
+    group: "04"
+    pages: [34, 35]
+  - id: mdd
+    name: "Rối loạn trầm cảm chủ yếu"
+    group: "04"
+    pages: [36, 37]
+  - id: pdd
+    name: "Rối loạn trầm cảm dai dẳng (loạn khí sắc)"
+    group: "04"
+    pages: [37, 38]
+  - id: pmdd
+    name: "Rối loạn cảm xúc tiền kinh nguyệt"
+    group: "04"
+    pages: [38, 39]
+
+  # Chương 05: Rối loạn lo âu
+  - id: separation_anxiety
+    name: "Rối loạn lo âu chia tách"
+    group: "05"
+    pages: [40, 41]
+  - id: specific_phobia
+    name: "Ám ảnh sợ chuyên biệt"
+    group: "05"
+    pages: [42]
+  - id: social_anxiety
+    name: "Rối loạn lo âu xã hội (ám ảnh sợ xã hội)"
+    group: "05"
+    pages: [42, 43]
+  - id: panic
+    name: "Rối loạn hoảng sợ"
+    group: "05"
+    pages: [43, 44, 45]
+  - id: agoraphobia
+    name: "Ám ảnh sợ khoảng trống"
+    group: "05"
+    pages: [45, 46]
+  - id: gad
+    name: "Rối loạn lo âu lan tỏa"
+    group: "05"
+    pages: [46, 47, 48]
+
+  # Chương 06: Rối loạn ám ảnh – cưỡng bức và các rối loạn liên quan
+  - id: ocd
+    name: "Rối loạn ám ảnh – cưỡng bức"
+    group: "06"
+    pages: [49, 50, 51]
+  - id: bdd
+    name: "Ám ảnh dị hình"
+    group: "06"
+    pages: [51]
+  - id: hoarding
+    name: "Rối loạn tích trữ"
+    group: "06"
+    pages: [51, 52]
+
+  # Chương 07: Các rối loạn liên quan đến chấn thương và stress
+  - id: ptsd
+    name: "Rối loạn stress sau sang chấn"
+    group: "07"
+    # Trang 59 có cả phần cuối chẩn đoán phân biệt PTSD lẫn phần đầu mục Rối loạn stress cấp.
+    pages: [56, 57, 58, 59]
+  - id: acute_stress
+    name: "Rối loạn stress cấp"
+    group: "07"
+    pages: [59, 60]
+  - id: adjustment
+    name: "Các rối loạn thích ứng"
+    group: "07"
+    pages: [61]
+
+  # Chương 08: Các rối loạn phân ly
+  - id: depersonalization
+    name: "Rối loạn giải thể nhân cách/giải thể thực tại"
+    group: "08"
+    pages: [63]
+
+  # Chương 09: Rối loạn triệu chứng cơ thể và các rối loạn liên quan
+  - id: somatic_symptom
+    name: "Rối loạn triệu chứng cơ thể"
+    group: "09"
+    pages: [63, 64]
+  - id: illness_anxiety
+    name: "Rối loạn lo âu có bệnh"
+    group: "09"
+    pages: [64, 65]
+
+  # Chương 10: Rối loạn ăn và nuôi dưỡng
+  - id: anorexia
+    name: "Chán ăn tâm lý"
+    group: "10"
+    pages: [69, 70]
+  - id: bulimia
+    name: "Ăn nhiều tâm lý"
+    group: "10"
+    pages: [70]
+  - id: binge_eating
+    name: "Rối loạn ăn vô độ"
+    group: "10"
+    pages: [70, 71]
+
+  # Chương 11: Rối loạn bài tiết
+  - id: enuresis
+    name: "Đái dầm"
+    group: "11"
+    pages: [71]
+
+  # Chương 12: Rối loạn thức – ngủ
+  - id: insomnia
+    name: "Rối loạn mất ngủ"
+    group: "12"
+    pages: [72]
+  - id: hypersomnolence
+    name: "Rối loạn ngủ nhiều"
+    group: "12"
+    pages: [73]
+  - id: nightmare
+    name: "Rối loạn ác mộng"
+    group: "12"
+    pages: [75]
+
+  # Chương 13: Rối loạn tình dục
+  - id: premature_ejaculation
+    name: "Xuất tinh sớm"
+    group: "13"
+    pages: [80]
+
+  # Chương 14: Rối loạn hành vi gây rối, kiểm soát xung động và đạo đức
+  - id: odd
+    name: "Rối loạn hành vi chống đối"
+    group: "14"
+    pages: [81, 82]
+  - id: ied
+    name: "Rối loạn bùng nổ từng cơn"
+    group: "14"
+    pages: [82, 83]
+
+  # Chương 15: Các rối loạn nghiện và liên quan đến chất
+  - id: alcohol_use
+    name: "Rối loạn sử dụng rượu"
+    group: "15"
+    pages: [85, 86]
+  - id: alcohol_intoxication
+    name: "Ngộ độc/say rượu"
+    group: "15"
+    pages: [86]
+  - id: alcohol_withdrawal
+    name: "Trạng thái cai rượu"
+    group: "15"
+    pages: [86, 87]
+  - id: opioid_use
+    name: "Rối loạn (do) sử dụng opioid"
+    group: "15"
+    pages: [88, 89, 90]
+
+  # Chương 16: Rối loạn thần kinh - nhận thức
+  - id: delirium
+    name: "Sảng"
+    group: "16"
+    pages: [91]
+  - id: alzheimer_ncd
+    name: "Rối loạn thần kinh - nhận thức do bệnh Alzheimer"
+    group: "16"
+    pages: [93, 94]
+
+  # Chương 17: Rối loạn nhân cách
+  - id: paranoid_pd
+    name: "Rối loạn nhân cách paranoid"
+    group: "17"
+    pages: [99, 100]
+  - id: borderline_pd
+    name: "Rối loạn nhân cách ranh giới"
+    group: "17"
+    pages: [102, 103]
+  - id: ocpd
+    name: "Rối loạn nhân cách ám ảnh – cưỡng bức"
+    group: "17"
+    pages: [105, 106]
