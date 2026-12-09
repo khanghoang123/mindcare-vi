@@ -426,36 +426,122 @@ def save_run_summary(
     return target
 
 
-def append_test_log(
-    summary: dict[str, Any],
+def _fmt_pct(value: float | None) -> str:
+    return f"{value:.1%}" if value is not None else "—"
+
+
+def _fmt_num(value: float | None, digits: int = 4) -> str:
+    return f"{value:.{digits}f}" if value is not None else "—"
+
+
+def update_ablation_table(
+    runs_dir: str | Path | None = None,
+    output_path: str | Path | None = None,
     settings: Settings | None = None,
 ) -> Path:
-    """Ghi nối 1 dòng vào `eval/results/test_log.md` mỗi lần chạy đánh giá trên tập `test`."""
+    """Dựng bảng `eval/results/ablation.md` từ các file tổng hợp trong `eval/results/runs/`."""
     active_settings = settings or get_settings()
-    log_path = active_settings.project_root / "eval" / "results" / "test_log.md"
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-
-    if not log_path.exists():
-        header = (
-            "# Nhật ký các lần chạy đánh giá trên tập `test`\n\n"
-            "| Thời điểm (UTC) | Cấu hình | Golden | Nhóm độ đo | Số câu | Judge |\n"
-            "|---|---|---|---|---:|---|\n"
-        )
-        log_path.write_text(header, encoding="utf-8")
-
-    created_at = str(summary.get("created_at", datetime.now(UTC).isoformat()))[:19]
-    config_name = str(summary.get("config_name", ""))
-    golden_ver = str(summary.get("golden_version", ""))
-    metrics_mode = str(summary.get("metrics", ""))
-    total_items = summary.get("counts", {}).get("total_items", "")
-    judge_meta = summary.get("judge") or {}
-    judge_name = judge_meta.get("config_name", "-")
-
-    line = (
-        f"| `{created_at}` | `{config_name}` | `{golden_ver}` | "
-        f"`{metrics_mode}` | {total_items} | `{judge_name}` |\n"
+    src_dir = (
+        Path(runs_dir)
+        if runs_dir is not None
+        else active_settings.project_root / "eval" / "results" / "runs"
     )
-    with log_path.open("a", encoding="utf-8") as f:
-        f.write(line)
-    logger.info("Đã ghi nhật ký chạy tập test tại '%s'.", log_path)
-    return log_path
+    target = (
+        Path(output_path)
+        if output_path is not None
+        else active_settings.project_root / "eval" / "results" / "ablation.md"
+    )
+
+    records: list[dict[str, Any]] = []
+    if src_dir.exists():
+        for json_file in sorted(src_dir.glob("*.json")):
+            try:
+                data = json.loads(json_file.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                logger.warning("Bỏ qua file tổng hợp lỗi JSON: '%s'.", json_file)
+                continue
+            if isinstance(data, dict) and "config_name" in data:
+                records.append(data)
+
+    split_order = {"dev": 0, "test": 1, "all": 2}
+    records.sort(
+        key=lambda r: (
+            str(r.get("config_name", "")),
+            split_order.get(str(r.get("split", "")), 9),
+            str(r.get("golden_version", "")),
+        )
+    )
+
+    lines: list[str] = [
+        "# Kết quả đánh giá các cấu hình RAG",
+        "",
+        "| Cấu hình | Tập | n (in/oos) | Hit@5 | MRR@10 | nDCG@10 | EvRecall@5 | Token@5 | Correctness | Faithfulness | Từ chối OOS | p50 ret (ms) |",
+        "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+
+    type_rows: list[str] = [
+        "",
+        "## Hit@5 theo loại câu",
+        "",
+        "| Cấu hình | Tập | `lookup` | `lay_symptom` | `differential` | Hit@5 (95% CI) |",
+        "|---|---|---:|---:|---:|---|",
+    ]
+
+    for rec in records:
+        cfg_name = str(rec.get("config_name", ""))
+        split = str(rec.get("split", ""))
+        counts = rec.get("counts") or {}
+        n_str = f"{counts.get('in_scope', '—')}/{counts.get('out_of_scope', '—')}"
+
+        ret = rec.get("retrieval") or {}
+        ret_overall = ret.get("overall") or {}
+        ret_ms = ret.get("retrieval_ms") or {}
+        ret_by_type = ret.get("by_type") or {}
+        hit5_ci = (ret_overall.get("ci_95") or {}).get("hit@5")
+        ci_str = f"[{hit5_ci[0]:.1%}, {hit5_ci[1]:.1%}]" if hit5_ci and len(hit5_ci) == 2 else "—"
+
+        gen_overall = (rec.get("generation") or {}).get("overall") or {}
+        corr = gen_overall.get("correctness") or {}
+        faith = gen_overall.get("faithfulness") or {}
+        ref = gen_overall.get("refusal") or {}
+
+        corr_str = _fmt_num(corr.get("mean"), digits=2) if corr.get("mean") is not None else "—"
+        faith_str = _fmt_pct(faith.get("mean"))
+        ref_str = (
+            f"{ref['passed_count']}/{ref['scored_count']} ({_fmt_pct(ref.get('pass_rate'))})"
+            if ref.get("scored_count")
+            else "—"
+        )
+
+        lines.append(
+            f"| `{cfg_name}` | `{split}` | {n_str} | "
+            f"{_fmt_pct(ret_overall.get('hit@5'))} | "
+            f"{_fmt_num(ret_overall.get('mrr@10'))} | "
+            f"{_fmt_num(ret_overall.get('ndcg@10'))} | "
+            f"{_fmt_pct(ret_overall.get('evidence_recall@5'))} | "
+            f"{_fmt_num(ret_overall.get('ctx_tokens@5'), digits=1)} | "
+            f"{corr_str} | {faith_str} | {ref_str} | "
+            f"{_fmt_num(ret_ms.get('p50'), digits=1)} |"
+        )
+
+        lookup_h5 = _fmt_pct((ret_by_type.get("lookup") or {}).get("hit@5"))
+        lay_h5 = _fmt_pct((ret_by_type.get("lay_symptom") or {}).get("hit@5"))
+        diff_h5 = _fmt_pct((ret_by_type.get("differential") or {}).get("hit@5"))
+        type_rows.append(
+            f"| `{cfg_name}` | `{split}` | {lookup_h5} | {lay_h5} | {diff_h5} | {ci_str} |"
+        )
+
+    lines.extend(type_rows)
+    lines.extend(
+        [
+            "",
+            "- Bộ đánh giá: `golden_v1` (120 câu; `dev` 72, `test` 48, `eval_k = 10`, không cutoff).",
+            "- Giám khảo generation: `configs/eval/judge_v1.yaml` (`gemini-3.5-flash-lite`, `temp = 0.0`, `faithfulness: claims`).",
+            "",
+        ]
+    )
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("\n".join(lines), encoding="utf-8")
+    logger.info("Đã cập nhật bảng ablation tại '%s' (%d dòng kết quả).", target, len(records))
+    return target

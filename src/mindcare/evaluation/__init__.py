@@ -44,10 +44,10 @@ from mindcare.evaluation.judge import (
 )
 from mindcare.evaluation.report import (
     RetrievalEvalRow,
-    append_test_log,
     save_run_summary,
     summarize_generation,
     summarize_retrieval,
+    update_ablation_table,
     write_eval_report,
     write_retrieval_report,
 )
@@ -93,7 +93,6 @@ __all__ = [
     "RetrievalEvalRow",
     "SectionType",
     "SplitName",
-    "append_test_log",
     "bootstrap_ci",
     "build_eval_judge_llm",
     "check_evidence_in_nodes",
@@ -127,6 +126,7 @@ __all__ = [
     "summarize_generation",
     "summarize_retrieval",
     "tokenize_syllables",
+    "update_ablation_table",
     "validate_golden",
     "write_eval_report",
     "write_retrieval_report",

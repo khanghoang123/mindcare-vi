@@ -68,3 +68,19 @@
 
 - **Loại bỏ nhiễu metadata khỏi vector embedding (`ingestion/pipeline.py`):** cấu hình `excluded_embed_metadata_keys = ["page", "config", "chunk_id"]` và `excluded_llm_metadata_keys = ["config", "chunk_id"]`, sau đó dựng lại index `b0_token512` (`--rebuild`) trước khi đo truy xuất `B0` trên Golden Set để tách bạch ảnh hưởng với các thử nghiệm chunking về sau. *(Các số đo của mốc `v0.1-baseline` phía trên vẫn giữ nguyên gắn với tag `v0.1-baseline`.)*
 - **Củng cố độ ổn định CLI & cấu hình:** nâng `requires-python` lên `>=3.12` (khớp cú pháp PEP 695), chặn phản hồi rỗng thành chuỗi `"None"` trong `RagEngine`, chuyển log JSON sang `sys.stderr`, truyền `HF_TOKEN` trực tiếp vào `HuggingFaceEmbedding` và kiểm tra khớp `index_meta.ingestion_config` khi nạp index.
+
+---
+
+## Cột mốc Đánh giá độc lập — Golden Set `v1` & Baseline `B0`
+
+- **Bộ đánh giá:** `eval/golden/golden_v1.yaml` (120 câu, 45 rối loạn / 17 chương), tách cố định theo rối loạn (`dev = 72`, `test = 48`, `seed = 42`), giám khảo đóng băng trong `configs/eval/judge_v1.yaml` (`faithfulness: claims`, `temp = 0.0`).
+- **Kết quả tổng hợp:** xem chi tiết tại [eval/results/ablation.md](../eval/results/ablation.md).
+  - `dev` (`61 in / 11 oos`): `Hit@5 = 78.7%`, `MRR@10 = 0.5917`, `EvRec@5 = 69.8%`, `Correctness = 4.16/5`, `Faithfulness (claims) = 89.4%` (đạt 100%: `74.6%`, so với mặc định LlamaIndex `95.1%`), `OOS refusal = 11/11`.
+  - `test` (`41 in / 7 oos`): `Hit@5 = 75.6%`, `MRR@10 = 0.5853`, `EvRec@5 = 64.0%`, `Correctness = 4.54/5`, `Faithfulness (claims) = 87.2%` (đạt 100%: `73.2%`), `OOS refusal = 7/7`.
+  - Ma trận quy lỗi trên `dev`: `41` đúng có nguồn | `3` LLM sai dù có nguồn | `4` đúng nhờ kiến thức ngoài | **`13` truy xuất trượt** (`13/16` câu sai là do truy xuất).
+
+### Các vấn đề chính rút ra trên tập `dev`
+- **`lay_symptom` yếu nhất (`Hit@5 = 65.4%`):** dense thuần dễ kéo nhầm theo từ khóa bề mặt (ví dụ `g068` OCD kiểm tra trước khi ngủ bị kéo sang chunk rối loạn giấc ngủ) → cần thêm Hybrid Search + Reranker.
+- **Mất ngữ cảnh rối loạn & nhiễu mục lục:** `g001` (MDD) tụt hạng 8 do bị các chunk trầm cảm trong chương Lưỡng cực đè lên; các chunk mục lục (`0005`–`0015`) vẫn lọt top-5 và `TokenTextSplitter(512)` cắt rời tiêu chuẩn (`EvRec@5 = 69.8%`) → cần lọc mục lục và chuyển sang Structural Chunking.
+- **Ngưỡng cắt OOS:** `off_domain` tách rõ (`top1` trung vị `0.36` vs `in_scope` `0.67`), nhưng `near_domain` có ca trùng tên bệnh đạt `0.67` (`g115`) → cần kết hợp `similarity_cutoff` (~`0.45–0.50`) với prompt siết phạm vi (`qa_answer.v2`).
+- **Ghi chú dữ liệu:** bản dịch PDF gốc bị thiếu từ "không" ở tiêu chuẩn G của DMDD trang 35 (đã đổi `g030` sang hỏi tiêu chuẩn H khởi phát trước 10 tuổi); câu trả lời quá dài ở `g009` chạm trần `1024` token làm JSON chấm bị cắt cụt ở lần chạy đầu (đã chấm bù qua `--resume`).

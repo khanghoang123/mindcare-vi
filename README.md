@@ -54,23 +54,28 @@ uv run --env-file .env python scripts/ask.py "Tiêu chuẩn chẩn đoán rối 
 #    Hỗ trợ lệnh /reset (tạo phiên mới) và /exit (thoát)
 uv run --env-file .env python scripts/chat_cli.py
 
-# 3. Chạy đánh giá Baseline B0 (Correctness, Faithfulness, Relevancy)
-#    Kết quả xuất ra eval/reports/ (đã được .gitignore chặn)
-uv run --env-file .env python scripts/run_eval.py --sample 30 --seed 42 --delay 1
+# 3. Kiểm tra tính hợp lệ của bộ Golden Set (120 câu)
+uv run python scripts/check_golden.py --config configs/retrieval/b0_dense_top3.yaml
+
+# 4. Chạy đánh giá Retrieval trên tập dev (chạy offline, không tốn API key)
+uv run python scripts/run_eval.py --config configs/retrieval/b0_dense_top3.yaml --split dev --metrics retrieval
+
+# 5. Chạy đánh giá Generation trên tập dev (có cache JSONL & hỗ trợ --resume)
+uv run --env-file .env python scripts/run_eval.py --config configs/retrieval/b0_dense_top3.yaml --split dev --metrics generation --judge-config configs/eval/judge_v1.yaml --delay 1
 ```
 
-## 6. Kết quả Baseline `v0.1-baseline` (`b0_dense_top3`, `n = 30`)
+## 6. Kết quả Đánh giá Baseline (`b0_dense_top3`)
 
-| Chỉ số | Kết quả | Ghi chú |
-|---|---|---|
-| **Correctness** | `4.3333 / 5.0` | Model sinh `openai/gpt-oss-120b` (Groq) / Giám khảo `gemini-3.5-flash-lite` (Gemini) |
-| **Faithfulness** | `1.0000 / 1.0` | Chấm trên 30/30 câu hợp lệ (0 câu bị từ chối, 0 câu `score=None`) |
-| **Relevancy** | `0.9667 / 1.0` | 29/30 câu đạt |
-| **Độ trễ trả lời** | `p50 = 7342 ms` / `p95 = 12467 ms` | Chạy tuần tự với `--delay 1` |
+Đo trên bộ Golden Set độc lập `golden_v1` (120 câu; model sinh `openai/gpt-oss-120b`, giám khảo `gemini-3.5-flash-lite` tại `temp = 0.0` theo [configs/eval/judge_v1.yaml](configs/eval/judge_v1.yaml)):
 
-> **Lưu ý về độ tin cậy của số đo baseline:** Bộ 30 câu hỏi và đáp án tham chiếu ở mốc này được sinh tự động trực tiếp từ từng chunk bởi model giám khảo (nên dễ trùng từ khóa gốc), đồng thời `FaithfulnessEvaluator` mặc định chấm nhị phân `YES/NO` khá thoáng — vì vậy điểm `1.0000` chỉ mang tính tham chiếu khởi điểm, chưa phản ánh chất lượng truy xuất thực tế trên câu hỏi người dùng độc lập.
+| Tập | n (in/oos) | Hit@5 (95% CI) | MRR@10 | nDCG@10 | EvRecall@5 | Correctness | Faithfulness (`claims`) | Từ chối OOS |
+|---|---|---|---:|---:|---:|---:|---:|---|
+| **`dev`** | 61 / 11 | **78.7%** `[67.2%, 88.5%]` | 0.5917 | 0.6147 | 69.8% | 4.16 / 5.0 | **89.4%** (đạt 100%: 74.6%) | 11/11 (100%) |
+| **`test`** | 41 / 7 | **75.6%** `[61.0%, 87.8%]` | 0.5853 | 0.6078 | 64.0% | 4.54 / 5.0 | **87.2%** (đạt 100%: 73.2%) | 7/7 (100%) |
 
-Chi tiết phân tích lỗi và lộ trình cải tiến xem tại [docs/weekly_log.md](docs/weekly_log.md).
+- Điểm nghẽn chính của B0 là nhóm lời kể đời thường `lay_symptom` (`Hit@5 = 65.4%` trên `dev`, `62.5%` trên `test`), với **13/16 câu sai trên `dev`** bắt nguồn từ lỗi truy xuất trượt.
+- *(Mốc sơ bộ `v0.1-baseline` trước đó trên 30 câu tự sinh đạt `Correctness 4.33/5`, `Faithfulness 1.0`, `Relevancy 0.97` — cao hơn do trùng từ khóa nguồn và chấm `YES/NO` thoáng.)*
+- Chi tiết phương pháp và bảng theo loại câu xem tại [eval/README.md](eval/README.md), [eval/results/ablation.md](eval/results/ablation.md) và [docs/weekly_log.md](docs/weekly_log.md).
 
 ## 7. Kiểm tra chất lượng code
 
