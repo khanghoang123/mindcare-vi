@@ -36,7 +36,13 @@ from mindcare.evaluation.retrieval_metrics import (
     relevance_flags,
 )
 from mindcare.exceptions import ConfigError
-from mindcare.indexing.vector_store import load_persisted_index
+from mindcare.indexing.vector_store import (
+    file_sha256,
+    get_index_persist_dir,
+    load_index,
+    read_index_meta,
+)
+from mindcare.ingestion.pipeline import IngestionConfig, get_processed_nodes_path
 from mindcare.retrieval import (
     DEFAULT_RETRIEVAL_CONFIG,
     AnswerWithSources,
@@ -246,6 +252,25 @@ async def run_generation_eval(
     return gen_rows, llm_calls
 
 
+def _verify_processed_sha256(cfg: RetrievalConfig, settings: Settings) -> None:
+    """Đảm bảo file chunk JSONL khớp với bản đã dùng khi dựng collection/index."""
+    meta = read_index_meta(get_index_persist_dir(cfg.index_name, settings=settings))
+    if meta is None or meta.processed_sha256 is None:
+        return
+    ingestion_cfg = load_yaml_config(cfg.ingestion_config, IngestionConfig)
+    processed_path = get_processed_nodes_path(ingestion_cfg.name, settings=settings)
+    if not processed_path.exists():
+        raise ConfigError(
+            f"Không tìm thấy file chunk '{processed_path}' để đối chiếu với index "
+            f"'{cfg.index_name}'."
+        )
+    if file_sha256(processed_path) != meta.processed_sha256:
+        raise ConfigError(
+            f"File chunk '{processed_path}' đã thay đổi so với lúc dựng index '{cfg.index_name}'. "
+            "Hãy chạy lại 'scripts/build_index.py --config <config> --rebuild' trước khi đánh giá."
+        )
+
+
 async def run_eval(
     config_path: str | Path = DEFAULT_RETRIEVAL_CONFIG,
     *,
@@ -296,11 +321,12 @@ async def run_eval(
         )
 
     total_start = time.perf_counter()
-    index = load_persisted_index(
+    index = load_index(
         cfg.index_name,
         cfg.embedding_model,
-        settings=active_settings,
+        vector_store=cfg.vector_store,
         expected_ingestion_config=Path(cfg.ingestion_config).stem,
+        settings=active_settings,
     )
 
     retrieval_rows: list[RetrievalEvalRow] | None = None
@@ -312,6 +338,7 @@ async def run_eval(
         "config_name": cfg.name,
         "config_path": cfg_path.as_posix(),
         "index_name": cfg.index_name,
+        "vector_store": cfg.vector_store,
         "embedding_model": cfg.embedding_model,
         "golden_version": golden_version,
         "split": split,
@@ -321,6 +348,7 @@ async def run_eval(
     }
 
     if metrics in {"retrieval", "all"}:
+        _verify_processed_sha256(cfg, active_settings)
         corpus = load_corpus(cfg, settings=active_settings)
         retriever = build_retriever(cfg, index, top_k=eval_k, use_cutoff=False)
         logger.info(

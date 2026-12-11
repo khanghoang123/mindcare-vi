@@ -140,3 +140,27 @@ def bootstrap_ci(
     low = _linear_percentile(sample_means, (alpha / 2.0) * 100.0)
     high = _linear_percentile(sample_means, (1.0 - alpha / 2.0) * 100.0)
     return (round(low, 4), round(high, 4))
+
+
+def paired_bootstrap_ci(
+    base: Sequence[float],
+    new: Sequence[float],
+    *,
+    n: int = 1000,
+    seed: int = 42,
+    alpha: float = 0.05,
+) -> tuple[float, float, float] | None:
+    """Tính `(trung bình hiệu số, cận dưới, cận trên)` bằng bootstrap theo cặp (`new - base`)."""
+    if len(base) != len(new):
+        raise ValueError(
+            f"Hai dãy so sánh theo cặp phải cùng độ dài (base={len(base)}, new={len(new)})."
+        )
+    if not base or n <= 0:
+        return None
+
+    diffs = [float(b) - float(a) for a, b in zip(base, new, strict=True)]
+    mean_diff = round(sum(diffs) / len(diffs), 4)
+    bounds = bootstrap_ci(diffs, n=n, seed=seed, alpha=alpha)
+    if bounds is None:
+        return None
+    return (mean_diff, bounds[0], bounds[1])

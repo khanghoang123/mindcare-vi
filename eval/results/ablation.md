@@ -2,8 +2,9 @@
 
 | Cấu hình | Tập | n (in/oos) | Hit@5 | MRR@10 | nDCG@10 | EvRecall@5 | Token@5 | Correctness | Faithfulness | Từ chối OOS | p50 ret (ms) |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `b0_dense_top3` | `dev` | 61/11 | 78.7% | 0.5917 | 0.6147 | 69.8% | 2280.1 | 4.16 | 89.4% | 11/11 (100.0%) | 196.5 |
+| `b0_dense_top3` | `dev` | 61/11 | 78.7% | 0.5917 | 0.6147 | 69.8% | 2280.1 | 4.16 | 89.4% | 11/11 (100.0%) | 231.1 |
 | `b0_dense_top3` | `test` | 41/7 | 75.6% | 0.5853 | 0.6078 | 64.0% | 2303.0 | 4.54 | 87.2% | 7/7 (100.0%) | 199.0 |
+| `b0_dense_top3_qdrant` | `dev` | 61/11 | 78.7% | 0.5917 | 0.6147 | 69.8% | 2280.1 | — | — | — | 194.2 |
 
 ## Hit@5 theo loại câu
 
@@ -11,6 +12,7 @@
 |---|---|---:|---:|---:|---|
 | `b0_dense_top3` | `dev` | 81.8% | 65.4% | 100.0% | [67.2%, 88.5%] |
 | `b0_dense_top3` | `test` | 85.7% | 62.5% | 81.8% | [61.0%, 87.8%] |
+| `b0_dense_top3_qdrant` | `dev` | 81.8% | 65.4% | 100.0% | [67.2%, 88.5%] |
 
 - Bộ đánh giá: `golden_v1` (120 câu; `dev` 72, `test` 48, `eval_k = 10`, không cutoff).
 - Giám khảo generation: `configs/eval/judge_v1.yaml` (`gemini-3.5-flash-lite`, `temp = 0.0`, `faithfulness: claims`).

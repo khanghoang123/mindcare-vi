@@ -12,7 +12,7 @@ from llama_index.core.schema import NodeWithScore, TextNode
 
 from mindcare.config import Settings, get_settings, load_yaml_config
 from mindcare.exceptions import ConfigError, LLMUnavailableError, MindcareError
-from mindcare.indexing.vector_store import load_persisted_index
+from mindcare.indexing.vector_store import load_index
 from mindcare.llm.factory import build_llm
 from mindcare.prompts.loader import load_prompt
 from mindcare.retrieval.base import AnswerWithSources, RetrievalConfig, RetrievedChunk, Retriever
@@ -128,11 +128,12 @@ def build_engine(
     active_settings = settings or get_settings()
     cfg = load_yaml_config(config_path, RetrievalConfig)
 
-    active_index = index or load_persisted_index(
+    active_index = index or load_index(
         cfg.index_name,
         cfg.embedding_model,
-        settings=active_settings,
+        vector_store=cfg.vector_store,
         expected_ingestion_config=Path(cfg.ingestion_config).stem,
+        settings=active_settings,
     )
     active_llm = llm or build_llm(settings=active_settings)
     prompt = load_prompt(cfg.prompt)
@@ -146,8 +147,9 @@ def build_engine(
 
     model_name = getattr(active_llm, "model", None) or active_llm.metadata.model_name
     logger.info(
-        "Đã khởi tạo RagEngine '%s' (index='%s', top_k=%d, cutoff=%s, prompt='%s', model='%s').",
+        "Đã khởi tạo RagEngine '%s' (store='%s', index='%s', top_k=%d, cutoff=%s, prompt='%s', model='%s').",
         cfg.name,
+        cfg.vector_store,
         cfg.index_name,
         cfg.retrieval.similarity_top_k,
         cfg.retrieval.similarity_cutoff,

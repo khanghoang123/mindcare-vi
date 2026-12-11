@@ -44,6 +44,8 @@ from mindcare.evaluation.judge import (
 )
 from mindcare.evaluation.report import (
     RetrievalEvalRow,
+    compare_retrieval_runs,
+    load_retrieval_rows,
     save_run_summary,
     summarize_generation,
     summarize_retrieval,
@@ -59,6 +61,7 @@ from mindcare.evaluation.retrieval_metrics import (
     mrr_at_k,
     ndcg_at_k,
     normalize_text,
+    paired_bootstrap_ci,
     relevance_flags,
     tokenize_syllables,
 )
@@ -97,6 +100,7 @@ __all__ = [
     "build_eval_judge_llm",
     "check_evidence_in_nodes",
     "classify_error_bucket",
+    "compare_retrieval_runs",
     "count_relevant_in_corpus",
     "evaluate_answers",
     "evidence_recall_at_k",
@@ -111,10 +115,12 @@ __all__ = [
     "load_golden",
     "load_judge_config",
     "load_labels",
+    "load_retrieval_rows",
     "make_split",
     "mrr_at_k",
     "ndcg_at_k",
     "normalize_text",
+    "paired_bootstrap_ci",
     "parse_correctness",
     "parse_json_object",
     "relevance_flags",

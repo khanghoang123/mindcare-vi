@@ -6,6 +6,7 @@
 
 - Python `3.12+`
 - [`uv`](https://docs.astral.sh/uv/) để quản lý môi trường và lockfile
+- Docker Desktop: chỉ cần cho các cấu hình dùng Qdrant (ví dụ `configs/retrieval/b0_dense_top3_qdrant.yaml`)
 
 ## 2. Cài đặt nhanh
 
@@ -38,9 +39,16 @@ data/raw/
 # 1. Làm sạch dữ liệu thô -> data/interim/dsm5_cleaned.{jsonl,txt}
 uv run python scripts/clean_data.py
 
-# 2. Tách đoạn B0 (512 tokens) + Embedding BAAI/bge-m3 + Lưu VectorStoreIndex
-uv run --env-file .env python scripts/build_index.py --config configs/ingestion/b0_token512.yaml
+# 2. Tách đoạn B0 (512 tokens) + Embedding BAAI/bge-m3 + Lưu VectorStoreIndex ra đĩa
+#    (--config nhận file cấu hình retrieval trong configs/retrieval/)
+uv run --env-file .env python scripts/build_index.py --config configs/retrieval/b0_dense_top3.yaml
+
+# 3. Với cấu hình dùng Qdrant: bật Qdrant bằng Docker (hoặc make qdrant-up) rồi dựng collection
+docker compose up -d qdrant
+uv run --env-file .env python scripts/build_index.py --config configs/retrieval/b0_dense_top3_qdrant.yaml
 ```
+
+Thêm `--rebuild` để tách đoạn và tính embedding lại từ đầu. Qdrant chỉ mở cổng cho máy này, tại `http://127.0.0.1:6333` (biến `QDRANT_URL` trong `.env`).
 
 ## 5. Chạy Pipeline Online (Hỏi đáp RAG, Agent & Đánh giá Baseline)
 

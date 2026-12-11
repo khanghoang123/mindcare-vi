@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from mindcare.config import Settings, get_settings
 from mindcare.evaluation.datasets import QuestionType
 from mindcare.evaluation.generation_metrics import GenerationEvalRow
-from mindcare.evaluation.retrieval_metrics import bootstrap_ci
+from mindcare.evaluation.retrieval_metrics import bootstrap_ci, paired_bootstrap_ci
 
 logger = logging.getLogger(__name__)
 
@@ -545,3 +545,153 @@ def update_ablation_table(
     target.write_text("\n".join(lines), encoding="utf-8")
     logger.info("Đã cập nhật bảng ablation tại '%s' (%d dòng kết quả).", target, len(records))
     return target
+
+
+_RETRIEVAL_OPTIONAL_NUMERIC_FIELDS = frozenset(
+    {
+        "top1_score",
+        "n_relevant_in_corpus",
+        "first_rank",
+        "hit_at_1",
+        "hit_at_3",
+        "hit_at_5",
+        "hit_at_10",
+        "mrr_at_10",
+        "ndcg_at_10",
+        "evidence_recall_at_5",
+        "ctx_tokens_at_5",
+    }
+)
+
+_COMPARE_METRIC_SPECS: tuple[tuple[str, str, int], ...] = (
+    ("hit@1", "hit_at_1", 4),
+    ("hit@3", "hit_at_3", 4),
+    ("hit@5", "hit_at_5", 4),
+    ("hit@10", "hit_at_10", 4),
+    ("mrr@10", "mrr_at_10", 4),
+    ("ndcg@10", "ndcg_at_10", 4),
+    ("evidence_recall@5", "evidence_recall_at_5", 4),
+    ("ctx_tokens@5", "ctx_tokens_at_5", 1),
+)
+
+
+def load_retrieval_rows(csv_path: str | Path) -> list[RetrievalEvalRow]:
+    """Đọc lại danh sách `RetrievalEvalRow` từ file `retrieval.csv` (ô số trống -> `None`)."""
+    path = Path(csv_path)
+    rows: list[RetrievalEvalRow] = []
+    with path.open("r", encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        for raw in reader:
+            cleaned: dict[str, Any] = {}
+            for key, val in raw.items():
+                if key in _RETRIEVAL_OPTIONAL_NUMERIC_FIELDS:
+                    cleaned[key] = None if (val is None or val.strip() == "") else val
+                else:
+                    cleaned[key] = "" if val is None else val
+            rows.append(RetrievalEvalRow.model_validate(cleaned))
+    return rows
+
+
+def _paired_metric_stats(
+    pairs: Sequence[tuple[RetrievalEvalRow, RetrievalEvalRow]],
+    attr: str,
+    *,
+    digits: int = 4,
+    bootstrap_n: int = 1000,
+    seed: int = 42,
+) -> dict[str, Any]:
+    """Tính trung bình hai bên, hiệu số và CI 95% theo cặp cho một trường độ đo."""
+    base_vals: list[float] = []
+    new_vals: list[float] = []
+    for base_row, new_row in pairs:
+        b_val = getattr(base_row, attr)
+        n_val = getattr(new_row, attr)
+        if b_val is not None and n_val is not None:
+            base_vals.append(float(b_val))
+            new_vals.append(float(n_val))
+
+    ci = paired_bootstrap_ci(base_vals, new_vals, n=bootstrap_n, seed=seed)
+    return {
+        "count": len(base_vals),
+        "base": _mean_or_none(base_vals, digits=digits),
+        "new": _mean_or_none(new_vals, digits=digits),
+        "delta": round(ci[0], digits) if ci is not None else None,
+        "ci_95": [round(ci[1], digits), round(ci[2], digits)] if ci is not None else None,
+    }
+
+
+def compare_retrieval_runs(
+    base_rows: Sequence[RetrievalEvalRow],
+    new_rows: Sequence[RetrievalEvalRow],
+    *,
+    bootstrap_n: int = 1000,
+    seed: int = 42,
+) -> dict[str, Any]:
+    """So sánh theo cặp hai lần chạy retrieval trên cùng tập câu hỏi (ghép theo `id`)."""
+    base_by_id = {row.id: row for row in base_rows}
+    new_by_id = {row.id: row for row in new_rows}
+
+    if len(base_by_id) != len(base_rows) or len(new_by_id) != len(new_rows):
+        raise ValueError("Danh sách câu hỏi có mã `id` bị trùng, không thể so theo cặp.")
+    if set(base_by_id) != set(new_by_id):
+        only_base = sorted(set(base_by_id) - set(new_by_id))
+        only_new = sorted(set(new_by_id) - set(base_by_id))
+        raise ValueError(
+            f"Hai lần chạy không khớp tập `id` (chỉ có ở base: {only_base[:5]}, "
+            f"chỉ có ở new: {only_new[:5]})."
+        )
+
+    ordered_pairs = [(row, new_by_id[row.id]) for row in base_rows]
+    in_scope_pairs = [(b, n) for b, n in ordered_pairs if b.type != "out_of_scope"]
+
+    metrics: dict[str, Any] = {}
+    for metric_name, attr, digits in _COMPARE_METRIC_SPECS:
+        metrics[metric_name] = _paired_metric_stats(
+            in_scope_pairs,
+            attr,
+            digits=digits,
+            bootstrap_n=bootstrap_n,
+            seed=seed,
+        )
+
+    by_type: dict[str, Any] = {}
+    for q_type in ("lookup", "lay_symptom", "differential"):
+        subset = [(b, n) for b, n in in_scope_pairs if b.type == q_type]
+        if subset:
+            by_type[q_type] = _paired_metric_stats(
+                subset,
+                "hit_at_5",
+                digits=4,
+                bootstrap_n=bootstrap_n,
+                seed=seed,
+            )
+
+    diff_top10_ids = [
+        b.id for b, n in ordered_pairs if b.retrieved_chunk_ids != n.retrieved_chunk_ids
+    ]
+    lost_ids = [
+        b.id
+        for b, n in in_scope_pairs
+        if b.hit_at_5 is not None and n.hit_at_5 is not None and b.hit_at_5 > 0 and n.hit_at_5 == 0
+    ]
+    gained_ids = [
+        b.id
+        for b, n in in_scope_pairs
+        if b.hit_at_5 is not None and n.hit_at_5 is not None and b.hit_at_5 == 0 and n.hit_at_5 > 0
+    ]
+
+    return {
+        "counts": {
+            "total": len(ordered_pairs),
+            "in_scope": len(in_scope_pairs),
+            "out_of_scope": len(ordered_pairs) - len(in_scope_pairs),
+        },
+        "metrics": metrics,
+        "by_type_hit5": by_type,
+        "diff_top10_count": len(diff_top10_ids),
+        "diff_top10_ids": diff_top10_ids,
+        "hit5_changed": {
+            "lost": lost_ids,
+            "gained": gained_ids,
+        },
+    }
