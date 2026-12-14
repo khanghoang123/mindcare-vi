@@ -139,3 +139,47 @@
 - `lay_symptom` vẫn là nhóm yếu nhất (`61.5%`) và E1 không cải thiện được → thử Hybrid Search (BM25 + dense) và Cross-Encoder Reranker trên chunk E1, cân nhắc viết lại câu hỏi đời thường sang thuật ngữ chuyên môn trước khi truy xuất.
 - So sánh embedding `AITeamVN/Vietnamese_Embedding` với `BAAI/bge-m3` trên cùng bộ chunk E1 (`E2`).
 - Phân tách câu ngoài phạm vi gần như không đổi: trung vị điểm top-1 trong phạm vi `0.674`, `near_domain` `0.562`, `off_domain` `0.368` (`B0`: `0.674`, `0.546`, `0.362`) → ngưỡng `similarity_cutoff` vẫn cần chọn cùng prompt siết phạm vi.
+
+---
+
+## Cột mốc Thử nghiệm `E2` — Embedding tiếng Việt trên chunk `E1`
+
+### Thiết lập
+- **So sánh:** `BAAI/bge-m3` với `AITeamVN/Vietnamese_Embedding` (Apache 2.0), model fine-tune từ `bge-m3` trên khoảng 300 nghìn bộ ba câu hỏi – tài liệu tiếng Việt, cùng 1024 chiều và CLS pooling. Cấu hình `e2_vi_embedding` chỉ khác `e1_structural` ở `embedding_model` và collection (`dsm5_e1_structural__vi_emb`), dùng chung 368 chunk `E1`.
+- **Đầu vào:** câu thô, không tách từ, không thêm tiền tố truy vấn (đúng cách dùng trong model card); chunk dài tối đa 512 token, ngắn hơn nhiều so với độ dài 2048 token lúc huấn luyện model.
+- **Chống nhầm model:** hai model cùng ra vector 1024 chiều nên Qdrant không báo lỗi kích thước khi truy vấn nhầm collection. `index_meta.json` ghi tên model và `load_index()` từ chối nạp khi lệch; đã thử nạp collection `E1` bằng `Vietnamese_Embedding`, lệnh bị chặn trước khi gọi tới Qdrant.
+- **Tiêu chí chốt trước khi chạy:** giữ `Vietnamese_Embedding` khi CI 95% theo cặp của ΔHit@5 hoặc ΔMRR@10 nằm hẳn trên 0 và chỉ số còn lại không giảm. Nếu chưa phân định được thì giữ `bge-m3`, vì repo `bge-m3` có sẵn trọng số sparse (`sparse_linear.pt`) dùng được cho hybrid search về sau, còn `Vietnamese_Embedding` không có; giữ một model cũng tránh phải nạp thêm model thứ hai (~2.3 GB RAM).
+- **Số liệu tham khảo từ model card:** trên Legal Zalo 2021, Accuracy@1 `0.727` so với `0.568` của `bge-m3`. Đó là miền văn bản pháp luật, nên mức chênh này chưa chắc lặp lại trên DSM-5.
+- **Ứng viên thứ hai:** sau khi `Vietnamese_Embedding` không vượt `bge-m3`, thử thêm `AITeamVN/Vietnamese_Embedding_v2` (cùng tác giả và kiến trúc, huấn luyện trên khoảng 1.1 triệu bộ ba) với cùng tiêu chí. Như vậy có 2 model được so với `bge-m3` trên cùng tập dev.
+
+### Kết quả trên tập `dev` (61 câu trong phạm vi, cùng 368 chunk `E1`)
+
+| Chỉ số | `bge-m3` | `Vietnamese_Embedding` | Δ (CI 95% theo cặp) | `Vietnamese_Embedding_v2` | Δ (CI 95% theo cặp) |
+|---|---:|---:|---|---:|---|
+| Hit@1 | 63.9% | 55.7% | -8.2% [-19.7%, +3.3%] | 70.5% | +6.6% [-3.3%, +16.4%] |
+| Hit@3 | 73.8% | 73.8% | +0.0% [-8.2%, +8.2%] | 80.3% | **+6.6%** [+1.6%, +13.1%] |
+| Hit@5 | 82.0% | 78.7% | -3.3% [-11.5%, +4.9%] | 85.2% | +3.3% [+0.0%, +8.2%] |
+| Hit@10 | 86.9% | 86.9% | +0.0% [-6.6%, +6.6%] | 90.2% | +3.3% [-3.3%, +9.8%] |
+| MRR@10 | 0.7107 | 0.6592 | -0.0515 [-0.1241, +0.0166] | 0.7706 | **+0.0599** [+0.0072, +0.1209] |
+| nDCG@10 | 0.7171 | 0.6824 | -0.0347 [-0.0852, +0.0133] | 0.7655 | **+0.0484** [+0.0055, +0.0959] |
+| EvRecall@5 | 75.4% | 73.8% | -1.6% [-7.9%, +4.1%] | 80.3% | **+4.9%** [+1.4%, +9.3%] |
+| Token@5 | 1894.8 | 1855.8 | -38.9 [-101.9, +24.0] | 1851.4 | -43.3 [-96.7, +11.2] |
+
+- **Kết luận: chọn `Vietnamese_Embedding_v2`** cho các thử nghiệm tiếp theo. ΔMRR@10 có CI nằm hẳn trên 0 và Hit@5 không giảm (không câu nào mất Hit@5, thêm 2 câu đạt), đúng tiêu chí đã chốt. `Vietnamese_Embedding` không đạt: mọi chỉ số đều thấp hơn hoặc bằng `bge-m3`, dù chưa có ý nghĩa thống kê.
+- **Mức độ chắc chắn:**
+  - Đã so 2 model với `bge-m3` trên cùng tập dev. Nếu hiệu chỉnh cho 2 lần so sánh (CI 97.5%, bootstrap 10000 lần), ΔMRR@10 của v2 là `+0.060` [-0.003, +0.129], tức chạm 0; cận dưới của CI 95% cũng dao động quanh 0 khi đổi seed (2/20 seed cho giá trị âm). Bằng chứng ở mức vừa đủ, cần xác nhận lại trên tập test.
+  - Các chỉ số cùng chiều: Hit@3, nDCG@10 và EvRecall@5 đều có CI nằm trên 0; ở nhóm `lay_symptom` có 11 câu lên hạng, 3 câu xuống hạng.
+  - Không tính dòng tiêu chuẩn lặp lại khi xác định chunk liên quan, ΔMRR@10 vẫn là `+0.070` [+0.013, +0.131].
+- **Chi phí:** cùng kích thước với `bge-m3` (2.3 GB trọng số, 1024 chiều); dựng collection mất `225 s` cho 368 chunk trên CPU.
+
+### Phân tích
+- **v2 lấy lại hai câu `lay_symptom` mà E1 từng làm mất:** `g011` (ám ảnh – cưỡng bức, hạng 6 → 2) và `g062` (lo âu chia tách, ngoài top-10 → 4). Nhiều câu lời kể khác lên hạng 1: `g064` (lo âu xã hội, 4 → 1), `g077` (chán ăn tâm lý, 2 → 1), `g078` (ăn nhiều tâm lý, 2 → 1), `g083` (bùng nổ từng cơn, 2 → 1).
+- **v1 làm `lay_symptom` tệ đi** (`61.5% → 53.8%`, mất `g007`, `g010`, `g058`, `g060`) và có lúc xếp chunk lạc đề lên đầu (`g007` kể triệu chứng trầm cảm nhưng top-1 là tâm thần phân liệt). Hai phiên bản cùng tác giả, cùng kiến trúc nhưng khác lượng dữ liệu huấn luyện (300 nghìn so với 1.1 triệu bộ ba) lại cho kết quả ngược chiều → dữ liệu fine-tune quyết định nhiều hơn việc model được gắn nhãn "tiếng Việt".
+- **Chunk "hút" truy vấn ở v2:** chunk tiêu chuẩn của `Ỉa đùn` lọt top-3 ở 5/26 câu lời kể và `Đái dầm` ở 2/26 (ví dụ `g011`, `g062`, `g078`, `g083`), dù không liên quan; với `bge-m3` con số này là 0 → cần reranker để đẩy chúng xuống.
+- **Tách câu ngoài phạm vi:** model tiếng Việt cho câu ngoài phạm vi điểm top-1 thấp hơn rõ. Chênh trung vị giữa câu trong phạm vi và `near_domain`: `0.268` (v2), `0.198` (v1), `0.112` (`bge-m3`). Với ngưỡng vừa đủ loại cả 8 câu `near_domain`, số câu trong phạm vi bị loại nhầm là 14/61 (v2), 9/61 (v1) và 32/61 (`bge-m3`). Chỉ có 11 câu ngoài phạm vi nên đây mới là quan sát; `similarity_cutoff` phải chọn lại theo thang điểm của v2 (trung vị điểm top-1 trong phạm vi `0.548`, `bge-m3` là `0.674`).
+- **Model card và DSM-5:** trên Legal Zalo 2021 hai phiên bản gần như ngang nhau (Accuracy@1 `0.727` và `0.726`), nhưng trên DSM-5 v1 kém `bge-m3` còn v2 hơn `bge-m3` → số liệu công bố ở một miền không dự đoán được kết quả ở miền khác.
+
+### Hạn chế & hướng cải tiến tiếp theo
+- v2 không có trọng số sparse như `bge-m3`, nên Hybrid Search sẽ ghép dense v2 với BM25.
+- Thử reranker (ví dụ `AITeamVN/Vietnamese_Reranker` hoặc một cross-encoder đa ngữ) để xử lý các chunk "hút" truy vấn và các câu `lay_symptom` còn trượt.
+- Xác nhận lựa chọn v2 trên tập test cùng với các thay đổi truy xuất khác.

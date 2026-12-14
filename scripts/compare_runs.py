@@ -195,6 +195,7 @@ def _print_comparison(
     for label, run_dir, summary, chunking in runs:
         print(
             f"  {label:<5}: {summary.get('config_name', '?')} (chunk={chunking or '?'}, "
+            f"emb={summary.get('embedding_model', '?')}, "
             f"store={summary.get('vector_store', 'simple')}, split={summary.get('split', '?')})"
         )
         print(f"         {_display_path(run_dir)}")
@@ -235,6 +236,8 @@ def _print_comparison(
                 f"{_fmt_ci('hit@5', stat['ci_95']):<22}"
             )
 
+    _print_top1_scores(base_summary, new_summary)
+
     changed = result["hit5_changed"]
     print("\n  Thay đổi từng câu:")
     if base_chunking and new_chunking and base_chunking != new_chunking:
@@ -245,8 +248,10 @@ def _print_comparison(
         )
     else:
         print(f"    - Khác danh sách top-10 : {result['diff_top10_count']}/{counts['total']} câu")
-        if result["diff_top10_ids"]:
-            print(f"      IDs: {', '.join(result['diff_top10_ids'])}")
+        diff_ids = result["diff_top10_ids"]
+        if diff_ids:
+            more = f", … (+{len(diff_ids) - 20})" if len(diff_ids) > 20 else ""
+            print(f"      IDs: {', '.join(diff_ids[:20])}{more}")
     print(
         f"    - Hit@5 đổi 1 -> 0 (mất): {len(changed['lost'])} "
         f"{'(' + ', '.join(changed['lost']) + ')' if changed['lost'] else ''}".rstrip()
@@ -256,6 +261,43 @@ def _print_comparison(
         f"{'(' + ', '.join(changed['gained']) + ')' if changed['gained'] else ''}".rstrip()
     )
     print("=" * 92)
+
+
+def _top1_medians(summary: dict[str, Any]) -> dict[str, float | None]:
+    return (summary.get("retrieval") or {}).get("top1_score") or {}
+
+
+def _print_top1_scores(base_summary: dict[str, Any], new_summary: dict[str, Any]) -> None:
+    """In trung vị điểm top-1 và độ chênh giữa câu trong phạm vi với câu ngoài phạm vi."""
+    base, new = _top1_medians(base_summary), _top1_medians(new_summary)
+    if not base and not new:
+        return
+
+    def _num(value: float | None) -> str:
+        return f"{value:.4f}" if value is not None else "N/A"
+
+    def _gap(medians: dict[str, float | None], other: str) -> float | None:
+        inside, outside = medians.get("in_scope_median"), medians.get(other)
+        return inside - outside if inside is not None and outside is not None else None
+
+    print("\n  Trung vị điểm top-1:")
+    print(f"    {'':<28} {'Base':>8}  {'New':>8}")
+    for label, key in (
+        ("trong phạm vi", "in_scope_median"),
+        ("near_domain", "near_domain_median"),
+        ("off_domain", "off_domain_median"),
+    ):
+        print(f"    {label:<28} {_num(base.get(key)):>8}  {_num(new.get(key)):>8}")
+    for label, key in (
+        ("chênh trong - near_domain", "near_domain_median"),
+        ("chênh trong - off_domain", "off_domain_median"),
+    ):
+        print(f"    {label:<28} {_num(_gap(base, key)):>8}  {_num(_gap(new, key)):>8}")
+    if base_summary.get("embedding_model") != new_summary.get("embedding_model"):
+        print(
+            "    Hai model embedding khác nhau: thang điểm không so trực tiếp được, "
+            "chỉ so độ chênh."
+        )
 
 
 def _reciprocal_rank(row: RetrievalEvalRow) -> float:

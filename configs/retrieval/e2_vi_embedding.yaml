@@ -1,0 +1,12 @@
+name: e2_vi_embedding
+index_name: dsm5_e1_structural__vi_emb
+ingestion_config: configs/ingestion/e1_structural.yaml
+embedding_model: AITeamVN/Vietnamese_Embedding
+vector_store: qdrant
+retrieval:
+  mode: dense
+  similarity_top_k: 3
+  similarity_cutoff: null
+response_mode: compact
+prompt: qa_answer.v1
+refusal_text: "Mình chưa tìm thấy thông tin phù hợp trong tài liệu để trả lời câu này."
