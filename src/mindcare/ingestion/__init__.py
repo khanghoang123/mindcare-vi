@@ -1,6 +1,6 @@
 """Pipeline nạp và tiền xử lý dữ liệu tài liệu nguồn (Offline Ingestion)."""
 
-from mindcare.ingestion.chunkers import token_chunker
+from mindcare.ingestion.chunkers import structural_chunker, token_chunker
 from mindcare.ingestion.cleaning import WATERMARK_PATTERNS, clean_document, clean_page
 from mindcare.ingestion.loaders import Page, find_raw_dsm_file, load_pages
 from mindcare.ingestion.pipeline import (
@@ -12,20 +12,37 @@ from mindcare.ingestion.pipeline import (
     load_processed_nodes,
     run_ingestion,
 )
+from mindcare.ingestion.structure_parser import (
+    SECTION_TITLES,
+    ParseReport,
+    Section,
+    SectionType,
+    is_toc_page,
+    parse_sections,
+    parse_sections_with_report,
+)
 
 __all__ = [
     "DEFAULT_INGESTION_CONFIG",
+    "SECTION_TITLES",
+    "WATERMARK_PATTERNS",
     "IngestionConfig",
     "Page",
-    "WATERMARK_PATTERNS",
+    "ParseReport",
+    "Section",
+    "SectionType",
     "clean_document",
     "clean_page",
     "find_raw_dsm_file",
     "get_processed_nodes_path",
+    "is_toc_page",
     "load_cleaned_documents",
     "load_cleaned_pages",
     "load_pages",
     "load_processed_nodes",
+    "parse_sections",
+    "parse_sections_with_report",
     "run_ingestion",
+    "structural_chunker",
     "token_chunker",
 ]

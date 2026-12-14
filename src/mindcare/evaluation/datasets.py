@@ -6,7 +6,7 @@ import random
 from collections import defaultdict
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Literal, Self
+from typing import Any, Literal, Self
 
 import yaml
 from llama_index.core.schema import MetadataMode, TextNode
@@ -22,12 +22,12 @@ from mindcare.ingestion.pipeline import (
     get_processed_nodes_path,
     load_processed_nodes,
 )
+from mindcare.ingestion.structure_parser import SectionType
 from mindcare.retrieval.base import RetrievalConfig
 
 logger = logging.getLogger(__name__)
 
 QuestionType = Literal["lookup", "lay_symptom", "differential", "out_of_scope"]
-SectionType = Literal["criteria", "specifiers", "differential", "notes", "coding", "other"]
 OosKind = Literal["near_domain", "off_domain"]
 AuthorType = Literal["human", "llm_edited"]
 
@@ -366,6 +366,109 @@ def check_evidence_in_nodes(
                         f"chunk nào: '{quote}'."
                     )
     return missing
+
+
+def _match_chunk_disorder_id(
+    metadata: dict[str, Any],
+    label_specs: Sequence[tuple[str, set[str], int]],
+) -> str | None:
+    """Ánh xạ `subsection`/`disorder` của chunk về nhãn rối loạn dài nhất có đủ âm tiết."""
+    sub_syls = set(tokenize_syllables(str(metadata.get("subsection") or "")))
+    dis_syls = set(tokenize_syllables(str(metadata.get("disorder") or "")))
+
+    candidates: list[tuple[int, int, str]] = []
+    for disorder_id, name_syls, syl_len in label_specs:
+        if not name_syls:
+            continue
+        in_sub = name_syls.issubset(sub_syls)
+        in_dis = name_syls.issubset(dis_syls)
+        if in_sub or in_dis:
+            # Ưu tiên tên nhãn nhiều âm tiết nhất; hòa thì ưu tiên khớp ở `subsection`.
+            candidates.append((syl_len, 1 if in_sub else 0, disorder_id))
+
+    if not candidates:
+        return None
+    candidates.sort(reverse=True)
+    return candidates[0][2]
+
+
+def check_chunk_metadata(
+    items: Sequence[GoldenItem],
+    nodes: Sequence[TextNode],
+    labels: LabelsSchema,
+) -> dict[str, Any]:
+    """Đo độ khớp metadata (`disorder`, `section_type`) của chunk so với `gold_sources`."""
+    indexed_nodes = [
+        (normalize_text(node.get_content(metadata_mode=MetadataMode.NONE)), node) for node in nodes
+    ]
+    label_specs: list[tuple[str, set[str], int]] = []
+    for d in labels.disorders:
+        syls = tokenize_syllables(d.name)
+        label_specs.append((d.id, set(syls), len(syls)))
+
+    total_quotes = 0
+    found_quotes = 0
+    disorder_matched = 0
+    section_matched = 0
+    disorder_mismatches: list[dict[str, str]] = []
+    section_mismatches: list[dict[str, str]] = []
+
+    for item in items:
+        for source in item.gold_sources:
+            for quote in source.evidence:
+                total_quotes += 1
+                norm_quote = normalize_text(quote)
+                matched_node = next(
+                    (node for norm_text, node in indexed_nodes if norm_quote in norm_text),
+                    None,
+                )
+                if matched_node is None:
+                    continue
+
+                found_quotes += 1
+                meta = matched_node.metadata or {}
+                chunk_id = str(meta.get("chunk_id") or matched_node.node_id)
+                pred_disorder = _match_chunk_disorder_id(meta, label_specs)
+                pred_section = str(meta.get("section_type") or "")
+
+                if pred_disorder == source.disorder:
+                    disorder_matched += 1
+                else:
+                    disorder_mismatches.append(
+                        {
+                            "id": item.id,
+                            "expected": source.disorder,
+                            "predicted": pred_disorder or "<none>",
+                            "chunk_id": chunk_id,
+                            "disorder": str(meta.get("disorder") or ""),
+                            "subsection": str(meta.get("subsection") or ""),
+                        }
+                    )
+
+                if pred_section == source.section:
+                    section_matched += 1
+                else:
+                    section_mismatches.append(
+                        {
+                            "id": item.id,
+                            "expected": source.section,
+                            "predicted": pred_section or "<none>",
+                            "chunk_id": chunk_id,
+                            "quote": quote,
+                        }
+                    )
+
+    return {
+        "total_quotes": total_quotes,
+        "found_quotes": found_quotes,
+        "missing_quotes": total_quotes - found_quotes,
+        "disorder_matched": disorder_matched,
+        "disorder_rate": (disorder_matched / found_quotes) if found_quotes else 0.0,
+        "section_matched": section_matched,
+        "section_rate": (section_matched / found_quotes) if found_quotes else 0.0,
+        "disorder_mismatches": disorder_mismatches,
+        "section_mismatches": section_mismatches,
+    }
 
 
 def make_split(
