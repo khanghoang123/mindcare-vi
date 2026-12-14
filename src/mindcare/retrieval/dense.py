@@ -20,6 +20,7 @@ def _to_retrieved_chunk(node_with_score: NodeWithScore) -> RetrievedChunk:
     chunk_id = str(metadata.get("chunk_id") or node.node_id)
     page = _parse_page(metadata.get("page"))
     disorder = str(metadata["disorder"]) if metadata.get("disorder") else None
+    subsection = str(metadata["subsection"]) if metadata.get("subsection") else None
     section_type = str(metadata["section_type"]) if metadata.get("section_type") else None
     score = float(node_with_score.score) if node_with_score.score is not None else 0.0
 
@@ -29,6 +30,7 @@ def _to_retrieved_chunk(node_with_score: NodeWithScore) -> RetrievedChunk:
         score=score,
         page=page,
         disorder=disorder,
+        subsection=subsection,
         section_type=section_type,
     )
 

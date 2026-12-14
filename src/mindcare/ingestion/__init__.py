@@ -13,14 +13,13 @@ from mindcare.ingestion.pipeline import (
     run_ingestion,
 )
 from mindcare.ingestion.structure_parser import (
-    SECTION_TITLES,
     ParseReport,
     Section,
-    SectionType,
     is_toc_page,
     parse_sections,
     parse_sections_with_report,
 )
+from mindcare.sections import SECTION_TITLES, SectionType
 
 __all__ = [
     "DEFAULT_INGESTION_CONFIG",

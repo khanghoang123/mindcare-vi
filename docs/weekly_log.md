@@ -183,3 +183,12 @@
 - v2 không có trọng số sparse như `bge-m3`, nên Hybrid Search sẽ ghép dense v2 với BM25.
 - Thử reranker (ví dụ `AITeamVN/Vietnamese_Reranker` hoặc một cross-encoder đa ngữ) để xử lý các chunk "hút" truy vấn và các câu `lay_symptom` còn trượt.
 - Xác nhận lựa chọn v2 trên tập test cùng với các thay đổi truy xuất khác.
+
+---
+
+## Trích nguồn theo cấu trúc & quyết định về `SummaryExtractor`
+
+- **Trích nguồn có tên rối loạn và tên mục:** `format_citation()` dùng tên rối loạn (hoặc tên mục con nếu chunk thuộc mục con), tên mục tiếng Việt và trang của chính các dòng trong chunk, ví dụ `Rối loạn trầm cảm chủ yếu, Tiêu chuẩn chẩn đoán, tr. 36` hay `Rối loạn Tourette, Tiêu chuẩn chẩn đoán, tr. 19`. Tên tiếng Anh trong ngoặc ở cuối được bỏ, còn phần ngoặc tiếng Việt giữ nguyên (`Rối loạn lo âu xã hội (ám ảnh sợ xã hội)`); đã chạy qua cả 147 tên rối loạn và mục con. Chunk cắt theo token không có metadata rối loạn vẫn hiển thị dạng cũ `DSM-5, tr. 36 (b0_token512_0087)`.
+- **Bảng tên mục dùng chung:** `SectionType` và `SECTION_TITLES` chuyển sang `mindcare/sections.py`, để parser, trích nguồn và golden set dùng chung một bảng; `citations.py` không phải import trực tiếp từ gói `ingestion`. Tách lại toàn bộ chunk E1 sau khi chuyển cho kết quả giống hệt file cũ (`368/368`), nên không phải dựng lại collection nào.
+- **`SummaryExtractor`: không dùng.** Dòng tiêu đề đầu mỗi chunk E1 đã mang đúng ngữ cảnh mà bản tóm tắt định bổ sung (tên rối loạn, tên mục). Bật extractor tốn một lời gọi LLM cho mỗi chunk (368 lời gọi với E1), và `IngestionCache` chỉ lưu khi cả bước chạy xong nên một lỗi 429 giữa chừng làm mất toàn bộ lượt gọi. Ingestion vẫn giữ 0 lời gọi LLM.
+- **Cấu hình mặc định:** `DEFAULT_RETRIEVAL_CONFIG` mà `ask.py` và `chat_cli.py` dùng khi không truyền `--config` vẫn là `b0_dense_top3` (index lưu đĩa, chạy được khi chưa bật Docker); chỉ chuyển sang cấu hình mới khi đã có số generation của cấu hình cuối.

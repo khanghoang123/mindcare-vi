@@ -39,6 +39,7 @@ class RetrievedChunk(BaseModel):
     score: float
     page: int | None = None
     disorder: str | None = None
+    subsection: str | None = None
     section_type: str | None = None
 
 

@@ -10,7 +10,8 @@ from llama_index.core.schema import TextNode
 from llama_index.core.utils import get_tokenizer
 
 from mindcare.exceptions import ConfigError
-from mindcare.ingestion.structure_parser import SECTION_TITLES, Section
+from mindcare.ingestion.structure_parser import Section
+from mindcare.sections import SECTION_TITLES
 
 _CRITERION_START_RE = re.compile(r"^[A-K]\.\s*\S")
 _SUB_ITEM_START_RE = re.compile(r"^(?:\d+\.|[a-i]\.)\s*\S")

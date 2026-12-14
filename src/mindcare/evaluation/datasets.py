@@ -22,8 +22,8 @@ from mindcare.ingestion.pipeline import (
     get_processed_nodes_path,
     load_processed_nodes,
 )
-from mindcare.ingestion.structure_parser import SectionType
 from mindcare.retrieval.base import RetrievalConfig
+from mindcare.sections import SectionType
 
 logger = logging.getLogger(__name__)
 

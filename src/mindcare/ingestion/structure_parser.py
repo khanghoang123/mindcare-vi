@@ -4,22 +4,12 @@ import re
 import unicodedata
 from collections import Counter
 from collections.abc import Sequence
-from typing import Literal, Self
+from typing import Self
 
 from pydantic import BaseModel, Field, model_validator
 
 from mindcare.ingestion.loaders import Page
-
-SectionType = Literal["criteria", "specifiers", "differential", "notes", "coding", "other"]
-
-SECTION_TITLES: dict[SectionType, str] = {
-    "criteria": "Tiêu chuẩn chẩn đoán",
-    "specifiers": "Biệt định",
-    "differential": "Chẩn đoán phân biệt",
-    "notes": "Lưu ý",
-    "coding": "Mã",
-    "other": "Mô tả chung",
-}
+from mindcare.sections import SectionType
 
 _TOC_LEVEL2_RE = re.compile(r"^(\d{1,2}\.\d{1,2})$")
 _SUBSECTION_RE = re.compile(r"^(1\.\d{1,2}\.\d{1,2}(?:\.\d{1,2})?)\.?(?:\s*(.*))$")
