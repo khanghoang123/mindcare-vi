@@ -66,8 +66,8 @@ def parse_args() -> argparse.Namespace:
         choices=("dev", "test", "all"),
         default="dev",
         help=(
-            "Tập dùng cho `--check-metadata` (mặc định: dev). Chỉnh parser chỉ theo dev; "
-            "`all` chỉ chạy một lần cuối Chặng 2 để ghi số vào weekly_log."
+            "Tập dùng cho `--check-metadata` (mặc định: dev). Chỉnh parser theo dev; "
+            "`all` chỉ dùng để báo cáo số cuối cùng."
         ),
     )
     parser.add_argument(
