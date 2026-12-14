@@ -1,0 +1,130 @@
+{
+  "created_at": "2026-12-14T09:29:23.698918+00:00",
+  "new_config": "b0_dense_top3_qdrant",
+  "base_config": "b0_dense_top3",
+  "split": "dev",
+  "golden_version": "v1",
+  "counts": {
+    "total": 72,
+    "in_scope": 61,
+    "out_of_scope": 11
+  },
+  "metrics": {
+    "hit@1": {
+      "count": 61,
+      "base": 0.4426,
+      "new": 0.4426,
+      "delta": 0.0,
+      "ci_95": [
+        0.0,
+        0.0
+      ]
+    },
+    "hit@3": {
+      "count": 61,
+      "base": 0.7213,
+      "new": 0.7213,
+      "delta": 0.0,
+      "ci_95": [
+        0.0,
+        0.0
+      ]
+    },
+    "hit@5": {
+      "count": 61,
+      "base": 0.7869,
+      "new": 0.7869,
+      "delta": 0.0,
+      "ci_95": [
+        0.0,
+        0.0
+      ]
+    },
+    "hit@10": {
+      "count": 61,
+      "base": 0.8689,
+      "new": 0.8689,
+      "delta": 0.0,
+      "ci_95": [
+        0.0,
+        0.0
+      ]
+    },
+    "mrr@10": {
+      "count": 61,
+      "base": 0.5917,
+      "new": 0.5917,
+      "delta": 0.0,
+      "ci_95": [
+        0.0,
+        0.0
+      ]
+    },
+    "ndcg@10": {
+      "count": 61,
+      "base": 0.6147,
+      "new": 0.6147,
+      "delta": 0.0,
+      "ci_95": [
+        0.0,
+        0.0
+      ]
+    },
+    "evidence_recall@5": {
+      "count": 61,
+      "base": 0.6981,
+      "new": 0.6981,
+      "delta": 0.0,
+      "ci_95": [
+        0.0,
+        0.0
+      ]
+    },
+    "ctx_tokens@5": {
+      "count": 61,
+      "base": 2280.1,
+      "new": 2280.1,
+      "delta": 0.0,
+      "ci_95": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "by_type_hit5": {
+    "lookup": {
+      "count": 22,
+      "base": 0.8182,
+      "new": 0.8182,
+      "delta": 0.0,
+      "ci_95": [
+        0.0,
+        0.0
+      ]
+    },
+    "lay_symptom": {
+      "count": 26,
+      "base": 0.6538,
+      "new": 0.6538,
+      "delta": 0.0,
+      "ci_95": [
+        0.0,
+        0.0
+      ]
+    },
+    "differential": {
+      "count": 13,
+      "base": 1.0,
+      "new": 1.0,
+      "delta": 0.0,
+      "ci_95": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "hit5_changed": {
+    "lost": [],
+    "gained": []
+  }
+}

@@ -22,7 +22,9 @@ from mindcare.evaluation import (
     load_golden,
     load_retrieval_rows,
     normalize_text,
+    save_comparison,
     tokenize_syllables,
+    update_ablation_table,
 )
 from mindcare.exceptions import ConfigError, MindcareError
 from mindcare.ingestion.pipeline import (
@@ -97,6 +99,14 @@ def parse_args() -> argparse.Namespace:
         help=(
             "In chi tiết tối đa N câu đổi kết quả: câu đổi Hit@5 trước, rồi câu đổi hạng nhiều nhất "
             "(mặc định: 0, không in)."
+        ),
+    )
+    parser.add_argument(
+        "--save",
+        action="store_true",
+        help=(
+            "Lưu kết quả vào eval/results/comparisons/ và dựng lại eval/results/ablation.md "
+            "(thêm dòng vào bảng hiệu số theo cặp)."
         ),
     )
     return parser.parse_args()
@@ -498,6 +508,11 @@ def main() -> None:
         ("New", new_dir, new_summary, _ingestion_name(new_summary)),
     )
     _print_comparison(runs, result)
+
+    if args.save:
+        saved = save_comparison(result, base_summary, new_summary)
+        table = update_ablation_table()
+        print(f"\n  Đã lưu: {_display_path(saved)} | bảng: {_display_path(table)}")
 
     if args.details > 0:
         try:

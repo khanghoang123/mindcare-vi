@@ -20,5 +20,15 @@
 | `e2_vi_embedding` | `dev` | 100.0% | 53.8% | 92.3% | [68.8%, 88.5%] |
 | `e2b_vi_embedding_v2` | `dev` | 100.0% | 69.2% | 92.3% | [75.4%, 93.4%] |
 
+## Hiệu số theo cặp (mới − mốc, CI 95%)
+
+| Cấu hình mới | Mốc so sánh | Tập | ΔHit@5 | ΔMRR@10 | ΔnDCG@10 | ΔToken@5 |
+|---|---|---|---|---|---|---|
+| `b0_dense_top3_qdrant` | `b0_dense_top3` | `dev` | +0.0% [+0.0%, +0.0%] | +0.0000 [+0.0000, +0.0000] | +0.0000 [+0.0000, +0.0000] | +0.0 [+0.0, +0.0] |
+| `e1_structural` | `b0_dense_top3_qdrant` | `dev` | +3.3% [-6.6%, +13.1%] | +0.1189 [+0.0235, +0.2155] | +0.1024 [+0.0239, +0.1851] | -385.3 [-480.5, -290.8] |
+| `e2_vi_embedding` | `e1_structural` | `dev` | -3.3% [-11.5%, +4.9%] | -0.0515 [-0.1241, +0.0166] | -0.0347 [-0.0852, +0.0133] | -38.9 [-101.9, +24.0] |
+| `e2b_vi_embedding_v2` | `e1_structural` | `dev` | +3.3% [+0.0%, +8.2%] | +0.0599 [+0.0072, +0.1209] | +0.0484 [+0.0055, +0.0959] | -43.3 [-96.7, +11.2] |
+
 - Bộ đánh giá: `golden_v1` (120 câu; `dev` 72, `test` 48, `eval_k = 10`, không cutoff).
+- Hiệu số theo cặp: bootstrap 1000 lần trên hiệu số từng câu trong phạm vi (`dev`: 61 câu), lưu bằng `scripts/compare_runs.py --save`.
 - Giám khảo generation: `configs/eval/judge_v1.yaml` (`gemini-3.5-flash-lite`, `temp = 0.0`, `faithfulness: claims`).

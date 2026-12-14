@@ -1,5 +1,6 @@
 """Xuất báo cáo kết quả đánh giá RAG ra CSV, `summary.json` và `eval/results/runs/`."""
 
+import contextlib
 import csv
 import json
 import logging
@@ -434,6 +435,93 @@ def _fmt_num(value: float | None, digits: int = 4) -> str:
     return f"{value:.{digits}f}" if value is not None else "—"
 
 
+def _fmt_delta(stat: dict[str, Any] | None, *, pct: bool, digits: int = 4) -> str:
+    """Định dạng `Δ [cận dưới, cận trên]` của một độ đo so theo cặp."""
+    if not stat or stat.get("delta") is None:
+        return "—"
+    ci = stat.get("ci_95") or []
+
+    def _one(value: float) -> str:
+        return f"{value:+.1%}" if pct else f"{value:+.{digits}f}"
+
+    ci_str = f" [{_one(ci[0])}, {_one(ci[1])}]" if len(ci) == 2 else ""
+    return f"{_one(stat['delta'])}{ci_str}"
+
+
+def _comparison_rows(comparisons_dir: Path) -> list[str]:
+    """Bảng hiệu số theo cặp đọc từ `eval/results/comparisons/*.json` (theo thứ tự lưu)."""
+    records: list[dict[str, Any]] = []
+    if comparisons_dir.exists():
+        for json_file in sorted(comparisons_dir.glob("*.json")):
+            try:
+                data = json.loads(json_file.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                logger.warning("Bỏ qua file so sánh lỗi JSON: '%s'.", json_file)
+                continue
+            if isinstance(data, dict) and "metrics" in data:
+                records.append(data)
+    if not records:
+        return []
+
+    records.sort(key=lambda r: str(r.get("created_at", "")))
+    rows = [
+        "",
+        "## Hiệu số theo cặp (mới − mốc, CI 95%)",
+        "",
+        "| Cấu hình mới | Mốc so sánh | Tập | ΔHit@5 | ΔMRR@10 | ΔnDCG@10 | ΔToken@5 |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for rec in records:
+        metrics = rec.get("metrics") or {}
+        rows.append(
+            f"| `{rec.get('new_config', '')}` | `{rec.get('base_config', '')}` | "
+            f"`{rec.get('split', '')}` | "
+            f"{_fmt_delta(metrics.get('hit@5'), pct=True)} | "
+            f"{_fmt_delta(metrics.get('mrr@10'), pct=False)} | "
+            f"{_fmt_delta(metrics.get('ndcg@10'), pct=False)} | "
+            f"{_fmt_delta(metrics.get('ctx_tokens@5'), pct=False, digits=1)} |"
+        )
+    return rows
+
+
+def save_comparison(
+    result: dict[str, Any],
+    base_summary: dict[str, Any],
+    new_summary: dict[str, Any],
+    settings: Settings | None = None,
+) -> Path:
+    """Lưu kết quả so theo cặp vào `eval/results/comparisons/` để bảng ablation đọc lại."""
+    active_settings = settings or get_settings()
+    target_dir = active_settings.project_root / "eval" / "results" / "comparisons"
+    target_dir.mkdir(parents=True, exist_ok=True)
+
+    base_name = str(base_summary.get("config_name", "base"))
+    new_name = str(new_summary.get("config_name", "new"))
+    split = str(new_summary.get("split", ""))
+    target = target_dir / f"{new_name}__vs__{base_name}__{split}.json"
+    created_at = datetime.now(UTC).isoformat()
+    if target.exists():
+        # Lưu lại cùng một cặp thì giữ thời điểm cũ để thứ tự các dòng trong bảng không đổi.
+        with contextlib.suppress(json.JSONDecodeError):
+            created_at = json.loads(target.read_text(encoding="utf-8")).get(
+                "created_at", created_at
+            )
+    payload = {
+        "created_at": created_at,
+        "new_config": new_name,
+        "base_config": base_name,
+        "split": split,
+        "golden_version": new_summary.get("golden_version"),
+        "counts": result["counts"],
+        "metrics": result["metrics"],
+        "by_type_hit5": result["by_type_hit5"],
+        "hit5_changed": result["hit5_changed"],
+    }
+    target.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    logger.info("Đã lưu kết quả so theo cặp tại '%s'.", target)
+    return target
+
+
 def update_ablation_table(
     runs_dir: str | Path | None = None,
     output_path: str | Path | None = None,
@@ -532,10 +620,12 @@ def update_ablation_table(
         )
 
     lines.extend(type_rows)
+    lines.extend(_comparison_rows(src_dir.parent / "comparisons"))
     lines.extend(
         [
             "",
             "- Bộ đánh giá: `golden_v1` (120 câu; `dev` 72, `test` 48, `eval_k = 10`, không cutoff).",
+            "- Hiệu số theo cặp: bootstrap 1000 lần trên hiệu số từng câu trong phạm vi (`dev`: 61 câu), lưu bằng `scripts/compare_runs.py --save`.",
             "- Giám khảo generation: `configs/eval/judge_v1.yaml` (`gemini-3.5-flash-lite`, `temp = 0.0`, `faithfulness: claims`).",
             "",
         ]
