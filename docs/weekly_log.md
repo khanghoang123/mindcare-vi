@@ -84,3 +84,111 @@
 - **Mất ngữ cảnh rối loạn & nhiễu mục lục:** `g001` (MDD) tụt hạng 8 do bị các chunk trầm cảm trong chương Lưỡng cực đè lên; các chunk mục lục (`0005`–`0015`) vẫn lọt top-5 và `TokenTextSplitter(512)` cắt rời tiêu chuẩn (`EvRec@5 = 69.8%`) → cần lọc mục lục và chuyển sang Structural Chunking.
 - **Ngưỡng cắt OOS:** `off_domain` tách rõ (`top1` trung vị `0.36` vs `in_scope` `0.67`), nhưng `near_domain` có ca trùng tên bệnh đạt `0.67` (`g115`) → cần kết hợp `similarity_cutoff` (~`0.45–0.50`) với prompt siết phạm vi (`qa_answer.v2`).
 - **Ghi chú dữ liệu:** bản dịch PDF gốc bị thiếu từ "không" ở tiêu chuẩn G của DMDD trang 35 (đã đổi `g030` sang hỏi tiêu chuẩn H khởi phát trước 10 tuổi); câu trả lời quá dài ở `g009` chạm trần `1024` token làm JSON chấm bị cắt cụt ở lần chạy đầu (đã chấm bù qua `--resume`).
+
+---
+
+## Chuyển kho vector sang Qdrant (`B0` trên Qdrant)
+
+- **Hạ tầng:** Qdrant `v1.20.3` chạy bằng Docker Compose (`make qdrant-up`), cổng chỉ mở cho `127.0.0.1`; kết nối qua `qdrant-client 1.20.0` và `llama-index-vector-stores-qdrant 0.11.0`. Mỗi cấu hình index là một collection riêng (ví dụ `dsm5_e1_structural__bge_m3`).
+- **Mã điểm:** Qdrant chỉ nhận UUID hoặc số nguyên nên id của điểm là `uuid5(chunk_id)`; `chunk_id` vẫn nằm trong payload, nhờ vậy báo cáo và đánh giá giữ nguyên mã chunk.
+- **Chống lệch dữ liệu:** `index_meta.json` lưu `processed_sha256` của file chunk. Nếu file chunk đổi mà collection chưa dựng lại, `build_index.py` và `run_eval.py` đều dừng và yêu cầu `--rebuild`.
+- **Kiểm tra chuyển kho:** dựng lại `B0` trên Qdrant, danh sách top-10 trùng bản lưu đĩa ở **`72/72`** câu dev, các chỉ số giữ nguyên (`Hit@5 = 78.7%`, `MRR@10 = 0.5917`, `nDCG@10 = 0.6147`). Collection chỉ vài trăm vector, dưới ngưỡng dựng chỉ mục HNSW, nên Qdrant quét toàn bộ và cho kết quả như tìm kiếm chính xác.
+- **Độ trễ:** với `QDRANT_URL=localhost`, p50 truy xuất lên `470 ms` vì trên Windows `localhost` thử IPv6 (`::1`) trước, mỗi kết nối mới chậm thêm khoảng `0.2 s`; đổi sang `http://127.0.0.1:6333` còn `194 ms` (bản lưu đĩa: `231 ms`).
+
+---
+
+## Cột mốc Thử nghiệm `E1` — Chunking theo cấu trúc tài liệu DSM-5
+
+### Các hạng mục đã xây dựng
+- **Parser cấu trúc (`ingestion/structure_parser.py`):** tách văn bản sạch thành 17 chương → 92 rối loạn (`1.1`–`1.92`) → mục con (`1.N.M`) → 338 khối theo loại mục (`criteria` 133, `differential` 85, `coding` 77, `notes` 21, `specifiers` 20, `other` 2). Tiêu đề rối loạn và mục con nhận diện qua số thứ tự; tiêu đề chương qua dòng viết hoa, kiểm tra bằng `str.isupper()` vì trong Unicode chữ hoa và chữ thường tiếng Việt nằm xen kẽ, khoảng ký tự `[A-ZÀ-Ỹ]` bắt nhầm cả chữ thường; loại mục qua từ mở đầu dòng (`Mã số`, `A.`, `Chẩn đoán phân biệt`, `Biệt định`, `Lưu ý`). Bỏ 7 trang mục lục (tr. 4–10); số tiêu đề rối loạn khớp số mục trong mục lục (`92/92`).
+- **Chunker (`ingestion/chunkers.py`):** mỗi chunk là một khối hoặc một phần khối, mở đầu bằng dòng `<rối loạn> – <tên mục>`. Khối dài hơn 512 token được cắt theo ranh giới tiêu chuẩn (`A.`, `B.`…), sau đó theo mục con (`1.`, `a.`…), cắt theo câu là phương án cuối; phần sau lặp lại dòng mở đầu của tiêu chuẩn để không mất ngữ cảnh. Khối có nội dung dưới 64 token (chủ yếu dòng `Mã số`) được gộp vào khối kề của cùng rối loạn trước khi cắt. Chunker chỉ chia và ghép dòng gốc, không sửa chữ; metadata (`disorder`, `section_type`, `page`…) không đưa vào embedding.
+- **Kiểm tra chất lượng chunk:** `check_golden.py --config` xác nhận mọi trích dẫn golden nằm trọn trong một chunk; `--check-metadata` so `disorder` và `section_type` của chunk chứa trích dẫn với nhãn golden. `compare_runs.py` so hai lần chạy theo cặp và in chi tiết các câu đổi kết quả (`--details`).
+
+### Số liệu chunk
+- `368` chunk, trung vị `312.5` token (p90 `485`, tối đa `511`); `B0` có `269` chunk, trung vị `504`. Tổng số token nhỉnh hơn 4% (`114491` so với `109649`) do mỗi chunk thêm một dòng tiêu đề.
+- Trích dẫn golden nằm trọn trong chunk: `268/269`. Riêng `g005` (test) bị cắt vì trích dẫn vắt qua ranh giới giữa hai mục (dòng ghi chú và dòng `A.` của bộ tiêu chuẩn kế tiếp).
+- Metadata khớp nhãn golden: dev `160/160` cả rối loạn lẫn loại mục; toàn bộ golden: rối loạn `268/268`, loại mục `266/268` (`g042`: khối "Biệt định" dưới 64 token đã gộp vào chunk tiêu chuẩn đứng trước).
+- `max_tokens = 512` (bằng `chunk_size` của `B0`) và `min_tokens = 64` giữ cố định, không dò tham số trên dev.
+
+### Kết quả trên tập `dev` (61 câu trong phạm vi)
+
+| Chỉ số | `B0` | `E1` | Δ (CI 95% theo cặp) |
+|---|---:|---:|---|
+| Hit@1 | 44.3% | 63.9% | **+19.7%** [+6.6%, +34.4%] |
+| Hit@3 | 72.1% | 73.8% | +1.6% [-9.8%, +13.1%] |
+| Hit@5 | 78.7% | 82.0% | +3.3% [-6.6%, +13.1%] |
+| Hit@10 | 86.9% | 86.9% | +0.0% [-6.6%, +6.6%] |
+| MRR@10 | 0.5917 | 0.7107 | **+0.1189** [+0.0235, +0.2155] |
+| nDCG@10 | 0.6147 | 0.7171 | **+0.1024** [+0.0239, +0.1851] |
+| EvRecall@5 | 69.8% | 75.4% | +5.6% [-3.4%, +15.6%] |
+| Token@5 | 2280.1 | 1894.8 | **-385.3** [-480.5, -290.8] |
+
+- **Cách so sánh:** đối chứng là `B0` dựng trên cùng kho Qdrant, nên chênh lệch chỉ đến từ cách chunk. Dev chỉ có 61 câu trong phạm vi (CI 95% của Hit@5 tính riêng đã rộng ~21 điểm), nên dùng bootstrap theo cặp (1000 lần) trên hiệu số từng câu thay vì so hai khoảng tin cậy riêng lẻ. Tiêu chí chốt trước khi chạy: giữ cấu hình mới khi CI của ΔHit@5 hoặc ΔMRR@10 nằm hẳn trên 0 và chỉ số còn lại không giảm; nếu chưa phân định được thì chọn cấu hình tốn ít token ngữ cảnh hơn.
+- **Kết luận: giữ `E1`** làm cách chunk cho các thử nghiệm tiếp theo. ΔMRR@10 và ΔnDCG@10 có CI nằm hẳn trên 0: chunk đúng lên đầu danh sách thường xuyên hơn (Hit@1 `+19.7` điểm) trong khi ngữ cảnh top-5 ngắn hơn 17%, nên cải thiện không đến từ chunk dài hơn. Hit@5 tăng `+3.3` điểm nhưng chưa có ý nghĩa thống kê trên 61 câu.
+- **Kiểm tra độ chắc của kết quả:**
+  - Dòng tiêu chuẩn lặp lại: do phần sau của một tiêu chuẩn dài lặp lại dòng mở đầu, các câu `g001`, `g003`, `g032`, `g038` có 2–4 chunk chứa trích dẫn (ở `B0` mỗi trích dẫn chỉ nằm trong 1 chunk). Nếu không tính các dòng lặp khi xác định chunk liên quan, `g001` tụt từ hạng 1 xuống 9, `g003` từ 1 xuống 2; ΔMRR@10 còn `+0.096` [-0.001, +0.191], ΔHit@1 còn `+16.4` điểm [+1.6, +29.5]. Kết luận giữ `E1` không đổi vì token ngữ cảnh vẫn thấp hơn rõ, nhưng mức tăng MRR thực chất nhỏ hơn con số ở bảng.
+  - Bỏ mục lục: không phải nguồn chênh lệch. Chunk mục lục của `B0` chiếm 7/305 vị trí top-5 và chưa lần nào đứng trên chunk đúng; loại chúng khỏi kết quả `B0` không làm đổi Hit@5 hay MRR.
+  - Độ trễ: p50 truy xuất `194 → 255 ms`, nhưng tổng thời gian chạy 72 câu gần bằng nhau (`25.6 s` và `25.1 s`) và câu truy vấn đi qua cùng model embedding, nên nhiều khả năng đây là dao động của máy giữa hai lần chạy.
+
+### Phân tích các câu đổi kết quả
+- **`lookup` `81.8% → 100%` (4 câu đạt, không câu nào mất):** `g001` (trầm cảm chủ yếu), `g021` (phổ tự kỉ), `g038` (stress cấp), `g041` (triệu chứng cơ thể) có chunk đúng từ hạng 7–8 hoặc ngoài top-10 lên hạng 1. Câu tra cứu nêu tên rối loạn nên khớp với dòng tiêu đề đầu chunk, và khối tiêu chuẩn không còn bị cắt theo số token; riêng `g001` lên hạng 1 nhờ dòng tiêu chuẩn A được lặp lại ở phần sau của khối.
+- **`lay_symptom` `65.4% → 61.5%` (mất `g011`, `g062`, `g085`; đạt `g058`, `g060`):** câu kể triệu chứng không nêu tên bệnh nên dòng tiêu đề không giúp được, và chunk đứng đầu thường là rối loạn lân cận: ám ảnh – cưỡng bức bị kéo sang tích trữ / nhổ tóc (`g011`), lo âu chia tách sang nhóm rối loạn giấc ngủ (`g062`), nhân cách ranh giới sang nhân cách né tránh (`g085`). Ở `g011` và `g062`, chunk đúng chứa nhiều âm tiết của câu hỏi hơn chunk top-1 (`32%` so với `21%`, `33%` so với `23%`) → tín hiệu từ khóa (BM25) có thể bù cho dense ở nhóm câu này. Hai câu đạt: `g058` (rối loạn điều chỉnh khí sắc, hạng 9 → 4) và `g060` (trầm cảm dai dẳng, hạng 7 → 1).
+- **`differential` `100% → 92.3%` (mất `g098`):** khối "Chẩn đoán phân biệt" của rối loạn triệu chứng cơ thể và rối loạn lo âu có bệnh đứng hạng 1–2, còn trích dẫn nằm trong khối tiêu chuẩn (hạng 10 và ngoài top-10). Câu hỏi dạng so sánh khớp với dòng tiêu đề "Chẩn đoán phân biệt" của hai khối này, dù chunk đúng chứa tới `82%` âm tiết của câu hỏi (top-1: `50%`).
+
+### Hạn chế & hướng cải tiến tiếp theo
+- `lay_symptom` vẫn là nhóm yếu nhất (`61.5%`) và E1 không cải thiện được → thử Hybrid Search (BM25 + dense) và Cross-Encoder Reranker trên chunk E1, cân nhắc viết lại câu hỏi đời thường sang thuật ngữ chuyên môn trước khi truy xuất.
+- So sánh embedding `AITeamVN/Vietnamese_Embedding` với `BAAI/bge-m3` trên cùng bộ chunk E1 (`E2`).
+- Phân tách câu ngoài phạm vi gần như không đổi: trung vị điểm top-1 trong phạm vi `0.674`, `near_domain` `0.562`, `off_domain` `0.368` (`B0`: `0.674`, `0.546`, `0.362`) → ngưỡng `similarity_cutoff` vẫn cần chọn cùng prompt siết phạm vi.
+
+---
+
+## Cột mốc Thử nghiệm `E2` — Embedding tiếng Việt trên chunk `E1`
+
+### Thiết lập
+- **So sánh:** `BAAI/bge-m3` với `AITeamVN/Vietnamese_Embedding` (Apache 2.0), model fine-tune từ `bge-m3` trên khoảng 300 nghìn bộ ba câu hỏi – tài liệu tiếng Việt, cùng 1024 chiều và CLS pooling. Cấu hình `e2_vi_embedding` chỉ khác `e1_structural` ở `embedding_model` và collection (`dsm5_e1_structural__vi_emb`), dùng chung 368 chunk `E1`.
+- **Đầu vào:** câu thô, không tách từ, không thêm tiền tố truy vấn (đúng cách dùng trong model card); chunk dài tối đa 512 token, ngắn hơn nhiều so với độ dài 2048 token lúc huấn luyện model.
+- **Chống nhầm model:** hai model cùng ra vector 1024 chiều nên Qdrant không báo lỗi kích thước khi truy vấn nhầm collection. `index_meta.json` ghi tên model và `load_index()` từ chối nạp khi lệch; đã thử nạp collection `E1` bằng `Vietnamese_Embedding`, lệnh bị chặn trước khi gọi tới Qdrant.
+- **Tiêu chí chốt trước khi chạy:** giữ `Vietnamese_Embedding` khi CI 95% theo cặp của ΔHit@5 hoặc ΔMRR@10 nằm hẳn trên 0 và chỉ số còn lại không giảm. Nếu chưa phân định được thì giữ `bge-m3`, vì repo `bge-m3` có sẵn trọng số sparse (`sparse_linear.pt`) dùng được cho hybrid search về sau, còn `Vietnamese_Embedding` không có; giữ một model cũng tránh phải nạp thêm model thứ hai (~2.3 GB RAM).
+- **Số liệu tham khảo từ model card:** trên Legal Zalo 2021, Accuracy@1 `0.727` so với `0.568` của `bge-m3`. Đó là miền văn bản pháp luật, nên mức chênh này chưa chắc lặp lại trên DSM-5.
+- **Ứng viên thứ hai:** sau khi `Vietnamese_Embedding` không vượt `bge-m3`, thử thêm `AITeamVN/Vietnamese_Embedding_v2` (cùng tác giả và kiến trúc, huấn luyện trên khoảng 1.1 triệu bộ ba) với cùng tiêu chí. Như vậy có 2 model được so với `bge-m3` trên cùng tập dev.
+
+### Kết quả trên tập `dev` (61 câu trong phạm vi, cùng 368 chunk `E1`)
+
+| Chỉ số | `bge-m3` | `Vietnamese_Embedding` | Δ (CI 95% theo cặp) | `Vietnamese_Embedding_v2` | Δ (CI 95% theo cặp) |
+|---|---:|---:|---|---:|---|
+| Hit@1 | 63.9% | 55.7% | -8.2% [-19.7%, +3.3%] | 70.5% | +6.6% [-3.3%, +16.4%] |
+| Hit@3 | 73.8% | 73.8% | +0.0% [-8.2%, +8.2%] | 80.3% | **+6.6%** [+1.6%, +13.1%] |
+| Hit@5 | 82.0% | 78.7% | -3.3% [-11.5%, +4.9%] | 85.2% | +3.3% [+0.0%, +8.2%] |
+| Hit@10 | 86.9% | 86.9% | +0.0% [-6.6%, +6.6%] | 90.2% | +3.3% [-3.3%, +9.8%] |
+| MRR@10 | 0.7107 | 0.6592 | -0.0515 [-0.1241, +0.0166] | 0.7706 | **+0.0599** [+0.0072, +0.1209] |
+| nDCG@10 | 0.7171 | 0.6824 | -0.0347 [-0.0852, +0.0133] | 0.7655 | **+0.0484** [+0.0055, +0.0959] |
+| EvRecall@5 | 75.4% | 73.8% | -1.6% [-7.9%, +4.1%] | 80.3% | **+4.9%** [+1.4%, +9.3%] |
+| Token@5 | 1894.8 | 1855.8 | -38.9 [-101.9, +24.0] | 1851.4 | -43.3 [-96.7, +11.2] |
+
+- **Kết luận: chọn `Vietnamese_Embedding_v2`** cho các thử nghiệm tiếp theo. ΔMRR@10 có CI nằm hẳn trên 0 và Hit@5 không giảm (không câu nào mất Hit@5, thêm 2 câu đạt), đúng tiêu chí đã chốt. `Vietnamese_Embedding` không đạt: mọi chỉ số đều thấp hơn hoặc bằng `bge-m3`, dù chưa có ý nghĩa thống kê.
+- **Mức độ chắc chắn:**
+  - Đã so 2 model với `bge-m3` trên cùng tập dev. Nếu hiệu chỉnh cho 2 lần so sánh (CI 97.5%, bootstrap 10000 lần), ΔMRR@10 của v2 là `+0.060` [-0.003, +0.129], tức chạm 0; cận dưới của CI 95% cũng dao động quanh 0 khi đổi seed (2/20 seed cho giá trị âm). Bằng chứng ở mức vừa đủ, cần xác nhận lại trên tập test.
+  - Các chỉ số cùng chiều: Hit@3, nDCG@10 và EvRecall@5 đều có CI nằm trên 0; ở nhóm `lay_symptom` có 11 câu lên hạng, 3 câu xuống hạng.
+  - Không tính dòng tiêu chuẩn lặp lại khi xác định chunk liên quan, ΔMRR@10 vẫn là `+0.070` [+0.013, +0.131].
+- **Chi phí:** cùng kích thước với `bge-m3` (2.3 GB trọng số, 1024 chiều); dựng collection mất `225 s` cho 368 chunk trên CPU.
+
+### Phân tích
+- **v2 lấy lại hai câu `lay_symptom` mà E1 từng làm mất:** `g011` (ám ảnh – cưỡng bức, hạng 6 → 2) và `g062` (lo âu chia tách, ngoài top-10 → 4). Nhiều câu lời kể khác lên hạng 1: `g064` (lo âu xã hội, 4 → 1), `g077` (chán ăn tâm lý, 2 → 1), `g078` (ăn nhiều tâm lý, 2 → 1), `g083` (bùng nổ từng cơn, 2 → 1).
+- **v1 làm `lay_symptom` tệ đi** (`61.5% → 53.8%`, mất `g007`, `g010`, `g058`, `g060`) và có lúc xếp chunk lạc đề lên đầu (`g007` kể triệu chứng trầm cảm nhưng top-1 là tâm thần phân liệt). Hai phiên bản cùng tác giả, cùng kiến trúc nhưng khác lượng dữ liệu huấn luyện (300 nghìn so với 1.1 triệu bộ ba) lại cho kết quả ngược chiều → dữ liệu fine-tune quyết định nhiều hơn việc model được gắn nhãn "tiếng Việt".
+- **Chunk "hút" truy vấn ở v2:** chunk tiêu chuẩn của `Ỉa đùn` lọt top-3 ở 5/26 câu lời kể và `Đái dầm` ở 2/26 (ví dụ `g011`, `g062`, `g078`, `g083`), dù không liên quan; với `bge-m3` con số này là 0 → cần reranker để đẩy chúng xuống.
+- **Tách câu ngoài phạm vi:** model tiếng Việt cho câu ngoài phạm vi điểm top-1 thấp hơn rõ. Chênh trung vị giữa câu trong phạm vi và `near_domain`: `0.268` (v2), `0.198` (v1), `0.112` (`bge-m3`). Với ngưỡng vừa đủ loại cả 8 câu `near_domain`, số câu trong phạm vi bị loại nhầm là 14/61 (v2), 9/61 (v1) và 32/61 (`bge-m3`). Chỉ có 11 câu ngoài phạm vi nên đây mới là quan sát; `similarity_cutoff` phải chọn lại theo thang điểm của v2 (trung vị điểm top-1 trong phạm vi `0.548`, `bge-m3` là `0.674`).
+- **Model card và DSM-5:** trên Legal Zalo 2021 hai phiên bản gần như ngang nhau (Accuracy@1 `0.727` và `0.726`), nhưng trên DSM-5 v1 kém `bge-m3` còn v2 hơn `bge-m3` → số liệu công bố ở một miền không dự đoán được kết quả ở miền khác.
+
+### Hạn chế & hướng cải tiến tiếp theo
+- v2 không có trọng số sparse như `bge-m3`, nên Hybrid Search sẽ ghép dense v2 với BM25.
+- Thử reranker (ví dụ `AITeamVN/Vietnamese_Reranker` hoặc một cross-encoder đa ngữ) để xử lý các chunk "hút" truy vấn và các câu `lay_symptom` còn trượt.
+- Xác nhận lựa chọn v2 trên tập test cùng với các thay đổi truy xuất khác.
+
+---
+
+## Trích nguồn theo cấu trúc & quyết định về `SummaryExtractor`
+
+- **Trích nguồn có tên rối loạn và tên mục:** `format_citation()` dùng tên rối loạn (hoặc tên mục con nếu chunk thuộc mục con), tên mục tiếng Việt và trang của chính các dòng trong chunk, ví dụ `Rối loạn trầm cảm chủ yếu, Tiêu chuẩn chẩn đoán, tr. 36` hay `Rối loạn Tourette, Tiêu chuẩn chẩn đoán, tr. 19`. Tên tiếng Anh trong ngoặc ở cuối được bỏ, còn phần ngoặc tiếng Việt giữ nguyên (`Rối loạn lo âu xã hội (ám ảnh sợ xã hội)`); đã chạy qua cả 147 tên rối loạn và mục con. Chunk cắt theo token không có metadata rối loạn vẫn hiển thị dạng cũ `DSM-5, tr. 36 (b0_token512_0087)`.
+- **Bảng tên mục dùng chung:** `SectionType` và `SECTION_TITLES` chuyển sang `mindcare/sections.py`, để parser, trích nguồn và golden set dùng chung một bảng; `citations.py` không phải import trực tiếp từ gói `ingestion`. Tách lại toàn bộ chunk E1 sau khi chuyển cho kết quả giống hệt file cũ (`368/368`), nên không phải dựng lại collection nào.
+- **`SummaryExtractor`: không dùng.** Dòng tiêu đề đầu mỗi chunk E1 đã mang đúng ngữ cảnh mà bản tóm tắt định bổ sung (tên rối loạn, tên mục). Bật extractor tốn một lời gọi LLM cho mỗi chunk (368 lời gọi với E1), và `IngestionCache` chỉ lưu khi cả bước chạy xong nên một lỗi 429 giữa chừng làm mất toàn bộ lượt gọi. Ingestion vẫn giữ 0 lời gọi LLM.
+- **Cấu hình mặc định:** `DEFAULT_RETRIEVAL_CONFIG` mà `ask.py` và `chat_cli.py` dùng khi không truyền `--config` vẫn là `b0_dense_top3` (index lưu đĩa, chạy được khi chưa bật Docker); chỉ chuyển sang cấu hình mới khi đã có số generation của cấu hình cuối.

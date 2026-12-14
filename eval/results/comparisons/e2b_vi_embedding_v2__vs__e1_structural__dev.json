@@ -1,0 +1,133 @@
+{
+  "created_at": "2026-12-14T09:30:11.729919+00:00",
+  "new_config": "e2b_vi_embedding_v2",
+  "base_config": "e1_structural",
+  "split": "dev",
+  "golden_version": "v1",
+  "counts": {
+    "total": 72,
+    "in_scope": 61,
+    "out_of_scope": 11
+  },
+  "metrics": {
+    "hit@1": {
+      "count": 61,
+      "base": 0.6393,
+      "new": 0.7049,
+      "delta": 0.0656,
+      "ci_95": [
+        -0.0328,
+        0.1639
+      ]
+    },
+    "hit@3": {
+      "count": 61,
+      "base": 0.7377,
+      "new": 0.8033,
+      "delta": 0.0656,
+      "ci_95": [
+        0.0164,
+        0.1311
+      ]
+    },
+    "hit@5": {
+      "count": 61,
+      "base": 0.8197,
+      "new": 0.8525,
+      "delta": 0.0328,
+      "ci_95": [
+        0.0,
+        0.082
+      ]
+    },
+    "hit@10": {
+      "count": 61,
+      "base": 0.8689,
+      "new": 0.9016,
+      "delta": 0.0328,
+      "ci_95": [
+        -0.0328,
+        0.0984
+      ]
+    },
+    "mrr@10": {
+      "count": 61,
+      "base": 0.7107,
+      "new": 0.7706,
+      "delta": 0.0599,
+      "ci_95": [
+        0.0072,
+        0.1209
+      ]
+    },
+    "ndcg@10": {
+      "count": 61,
+      "base": 0.7171,
+      "new": 0.7655,
+      "delta": 0.0484,
+      "ci_95": [
+        0.0055,
+        0.0959
+      ]
+    },
+    "evidence_recall@5": {
+      "count": 61,
+      "base": 0.7541,
+      "new": 0.8033,
+      "delta": 0.0492,
+      "ci_95": [
+        0.0137,
+        0.0929
+      ]
+    },
+    "ctx_tokens@5": {
+      "count": 61,
+      "base": 1894.8,
+      "new": 1851.4,
+      "delta": -43.3,
+      "ci_95": [
+        -96.7,
+        11.2
+      ]
+    }
+  },
+  "by_type_hit5": {
+    "lookup": {
+      "count": 22,
+      "base": 1.0,
+      "new": 1.0,
+      "delta": 0.0,
+      "ci_95": [
+        0.0,
+        0.0
+      ]
+    },
+    "lay_symptom": {
+      "count": 26,
+      "base": 0.6154,
+      "new": 0.6923,
+      "delta": 0.0769,
+      "ci_95": [
+        0.0,
+        0.1923
+      ]
+    },
+    "differential": {
+      "count": 13,
+      "base": 0.9231,
+      "new": 0.9231,
+      "delta": 0.0,
+      "ci_95": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "hit5_changed": {
+    "lost": [],
+    "gained": [
+      "g011",
+      "g062"
+    ]
+  }
+}

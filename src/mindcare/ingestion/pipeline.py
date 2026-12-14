@@ -1,4 +1,4 @@
-"""Ingestion Pipeline của LlamaIndex: nạp trang sạch, tách chunk, lưu cache và xuất JSONL."""
+"""Ingestion Pipeline: nạp trang sạch, tách chunk (token B0 hoặc cấu trúc E1) và xuất JSONL."""
 
 import json
 import logging
@@ -7,13 +7,15 @@ from typing import Literal
 
 from llama_index.core.extractors import SummaryExtractor
 from llama_index.core.ingestion import IngestionCache, IngestionPipeline
-from llama_index.core.schema import Document, TextNode
+from llama_index.core.schema import Document, MetadataMode, TextNode
+from llama_index.core.utils import get_tokenizer
 from pydantic import BaseModel, Field
 
 from mindcare.config import Settings, get_settings, load_yaml_config
 from mindcare.exceptions import ConfigError
-from mindcare.ingestion.chunkers import token_chunker
+from mindcare.ingestion.chunkers import structural_chunker, token_chunker
 from mindcare.ingestion.loaders import Page
+from mindcare.ingestion.structure_parser import ParseReport, parse_sections_with_report
 from mindcare.llm import build_llm
 
 logger = logging.getLogger(__name__)
@@ -32,10 +34,13 @@ class IngestionConfig(BaseModel):
     """Cấu hình thí nghiệm tách đoạn văn bản (`configs/ingestion/*.yaml`)."""
 
     name: str = Field(..., min_length=1)
-    chunk_strategy: Literal["token"] = "token"
+    chunk_strategy: Literal["token", "structural"] = "token"
     chunk_size: int = Field(default=512, gt=0)
     chunk_overlap: int = Field(default=20, ge=0)
     separator: str = Field(default=" ")
+    max_tokens: int = Field(default=512, gt=0)
+    min_tokens: int = Field(default=64, ge=0)
+    overlap_line_max_tokens: int = Field(default=0, ge=0)
     use_summary_extractor: bool = Field(default=False)
 
 
@@ -96,13 +101,131 @@ def _load_or_create_cache(cache_path: Path) -> IngestionCache:
         return IngestionCache()
 
 
+def _percentile(sorted_vals: list[int], pct: float) -> float:
+    if not sorted_vals:
+        return 0.0
+    if len(sorted_vals) == 1:
+        return float(sorted_vals[0])
+    rank = (pct / 100.0) * (len(sorted_vals) - 1)
+    low = int(rank)
+    high = min(low + 1, len(sorted_vals) - 1)
+    weight = rank - low
+    return sorted_vals[low] * (1.0 - weight) + sorted_vals[high] * weight
+
+
+def _log_structural_stats(cfg: IngestionConfig, report: ParseReport, nodes: list[TextNode]) -> None:
+    """In thống kê parser cấu trúc, đối chiếu mục lục và phân bố token của chunk E1."""
+    tokenizer = get_tokenizer()
+    texts = [node.get_content(metadata_mode=MetadataMode.NONE) for node in nodes]
+    token_counts = sorted(len(tokenizer(text)) for text in texts)
+    median_tok = _percentile(token_counts, 50.0)
+    p90_tok = _percentile(token_counts, 90.0)
+    max_tok = token_counts[-1] if token_counts else 0
+    total_tok = sum(token_counts)
+    # Phần nội dung: bỏ dòng tiêu đề đầu chunk, cùng cách đếm với quy tắc gộp `min_tokens`.
+    small_body = sum(
+        1 for text in texts if len(tokenizer(text.partition("\n")[2])) < cfg.min_tokens
+    )
+
+    logger.info(
+        "Parser '%s': bỏ %d trang mục lục %s | mục lục=%d, nội dung=%d rối loạn "
+        "(thiếu=%s, thừa=%s) | %d khối %s.",
+        cfg.name,
+        len(report.skipped_pages),
+        report.skipped_pages,
+        report.toc_heading_count,
+        report.num_disorders,
+        report.missing_heading_nos,
+        report.extra_heading_nos,
+        report.num_sections,
+        report.sections_by_type,
+    )
+    logger.info(
+        "Chunk '%s': %d chunk (tổng %d token) | trung vị=%.1f, p90=%.1f, max=%d | "
+        "chunk có phần nội dung < %d token: %d.",
+        cfg.name,
+        len(nodes),
+        total_tok,
+        median_tok,
+        p90_tok,
+        max_tok,
+        cfg.min_tokens,
+        small_body,
+    )
+
+
+def _run_structural_ingestion(
+    cfg: IngestionConfig,
+    settings: Settings,
+) -> list[TextNode]:
+    """Nhánh E1: tách cấu trúc trực tiếp (không qua IngestionCache để sửa parser ăn ngay)."""
+    pages = load_cleaned_pages(settings=settings)
+    sections, report = parse_sections_with_report(pages)
+    raw_nodes = structural_chunker(
+        sections,
+        max_tokens=cfg.max_tokens,
+        min_tokens=cfg.min_tokens,
+        overlap_line_max_tokens=cfg.overlap_line_max_tokens,
+    )
+
+    if cfg.use_summary_extractor:
+        settings.cache_dir.mkdir(parents=True, exist_ok=True)
+        cache_path = settings.cache_dir / f"{cfg.name}_summary_cache.json"
+        cache = _load_or_create_cache(cache_path)
+        llm = build_llm(settings=settings)
+        pipeline = IngestionPipeline(
+            transformations=[
+                SummaryExtractor(
+                    summaries=["self"],
+                    llm=llm,
+                    prompt_template=SUMMARY_EXTRACT_TEMPLATE,
+                )
+            ],
+            cache=cache,
+        )
+        raw_nodes = list(pipeline.run(nodes=raw_nodes))
+        if pipeline.cache is not None:
+            pipeline.cache.persist(str(cache_path))
+
+    nodes: list[TextNode] = []
+    for idx, raw_node in enumerate(raw_nodes, start=1):
+        node = (
+            raw_node
+            if isinstance(raw_node, TextNode)
+            else TextNode(text=raw_node.get_content(), metadata=dict(raw_node.metadata))
+        )
+        chunk_id = f"{cfg.name}_{idx:04d}"
+        node.id_ = chunk_id
+        node.metadata["config"] = cfg.name
+        node.metadata["chunk_id"] = chunk_id
+        # Dòng tiêu đề đã nằm trong văn bản; chỉ để lại section_summary (nếu bật) cho embedding.
+        node.excluded_embed_metadata_keys = [
+            key for key in node.metadata if key != "section_summary"
+        ]
+        node.excluded_llm_metadata_keys = ["config", "chunk_id"]
+        nodes.append(node)
+
+    settings.processed_dir.mkdir(parents=True, exist_ok=True)
+    output_path = get_processed_nodes_path(cfg.name, settings=settings)
+    with output_path.open("w", encoding="utf-8") as f:
+        for node in nodes:
+            f.write(json.dumps(node.to_dict(), ensure_ascii=False) + "\n")
+
+    _log_structural_stats(cfg, report, nodes)
+    logger.info("Đã ghi %d TextNode cấu trúc -> '%s'.", len(nodes), output_path)
+    return nodes
+
+
 def run_ingestion(
     config_path: str | Path = DEFAULT_INGESTION_CONFIG,
     settings: Settings | None = None,
 ) -> list[TextNode]:
-    """Chạy IngestionPipeline để tách đoạn văn bản, lưu cache và ghi file JSONL."""
+    """Chạy tách đoạn theo chiến lược `token` (B0) hoặc `structural` (E1) và ghi file JSONL."""
     active_settings = settings or get_settings()
     cfg = load_yaml_config(config_path, IngestionConfig)
+
+    if cfg.chunk_strategy == "structural":
+        return _run_structural_ingestion(cfg, active_settings)
 
     documents = load_cleaned_documents(settings=active_settings)
 

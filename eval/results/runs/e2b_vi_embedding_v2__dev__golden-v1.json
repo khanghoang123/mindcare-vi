@@ -1,0 +1,93 @@
+{
+  "created_at": "2026-12-14T03:16:11.151831+00:00",
+  "config_name": "e2b_vi_embedding_v2",
+  "config_path": "configs/retrieval/e2b_vi_embedding_v2.yaml",
+  "index_name": "dsm5_e1_structural__vi_emb_v2",
+  "vector_store": "qdrant",
+  "embedding_model": "AITeamVN/Vietnamese_Embedding_v2",
+  "golden_version": "v1",
+  "split": "dev",
+  "metrics": "retrieval",
+  "eval_k": 10,
+  "limit": null,
+  "total_runtime_s": 23.23,
+  "counts": {
+    "total_items": 72,
+    "in_scope": 61,
+    "out_of_scope": 11,
+    "no_evidence_in_corpus": 0
+  },
+  "retrieval": {
+    "overall": {
+      "count": 61,
+      "no_evidence_in_corpus": 0,
+      "hit@1": 0.7049,
+      "hit@3": 0.8033,
+      "hit@5": 0.8525,
+      "hit@10": 0.9016,
+      "mrr@10": 0.7706,
+      "ndcg@10": 0.7655,
+      "evidence_recall@5": 0.8033,
+      "ctx_tokens@5": 1851.4,
+      "ci_95": {
+        "hit@5": [
+          0.7541,
+          0.9344
+        ],
+        "mrr@10": [
+          0.6704,
+          0.8579
+        ]
+      }
+    },
+    "by_type": {
+      "lookup": {
+        "count": 22,
+        "no_evidence_in_corpus": 0,
+        "hit@1": 0.9545,
+        "hit@3": 1.0,
+        "hit@5": 1.0,
+        "hit@10": 1.0,
+        "mrr@10": 0.9773,
+        "ndcg@10": 0.9751,
+        "evidence_recall@5": 1.0,
+        "ctx_tokens@5": 1949.2
+      },
+      "lay_symptom": {
+        "count": 26,
+        "no_evidence_in_corpus": 0,
+        "hit@1": 0.4231,
+        "hit@3": 0.6154,
+        "hit@5": 0.6923,
+        "hit@10": 0.7692,
+        "mrr@10": 0.544,
+        "ndcg@10": 0.5532,
+        "evidence_recall@5": 0.609,
+        "ctx_tokens@5": 1862.5
+      },
+      "differential": {
+        "count": 13,
+        "no_evidence_in_corpus": 0,
+        "hit@1": 0.8462,
+        "hit@3": 0.8462,
+        "hit@5": 0.9231,
+        "hit@10": 1.0,
+        "mrr@10": 0.8739,
+        "ndcg@10": 0.8354,
+        "evidence_recall@5": 0.859,
+        "ctx_tokens@5": 1663.8
+      }
+    },
+    "top1_score": {
+      "in_scope_median": 0.5482,
+      "out_of_scope_median": 0.2723,
+      "near_domain_median": 0.2801,
+      "off_domain_median": 0.1807
+    },
+    "retrieval_ms": {
+      "mean": 191.64,
+      "p50": 180.61,
+      "p95": 222.31
+    }
+  }
+}

@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     groq_api_key: str = Field(default="", alias="GROQ_API_KEY")
     gemini_api_key: str = Field(default="", alias="GEMINI_API_KEY")
     hf_token: str = Field(default="", alias="HF_TOKEN")
+    qdrant_url: str = Field(default="http://127.0.0.1:6333", alias="QDRANT_URL")
+    qdrant_api_key: str = Field(default="", alias="QDRANT_API_KEY")
     log_level: str = Field(default="INFO", alias="LOG_LEVEL")
 
     @property

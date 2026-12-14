@@ -20,6 +20,8 @@ class RetrievalConfig(BaseModel):
     index_name: str = Field(..., min_length=1)
     ingestion_config: str = Field(..., min_length=1)
     embedding_model: str = Field(..., min_length=1)
+    # simple: index lưu đĩa (B0 cũ); qdrant: index_name là tên collection.
+    vector_store: Literal["simple", "qdrant"] = "simple"
     retrieval: RetrieverParams = Field(default_factory=RetrieverParams)
     response_mode: Literal["compact", "refine", "tree_summarize", "simple_summarize"] = "compact"
     prompt: str = Field(..., min_length=1)
@@ -37,6 +39,7 @@ class RetrievedChunk(BaseModel):
     score: float
     page: int | None = None
     disorder: str | None = None
+    subsection: str | None = None
     section_type: str | None = None
 
 

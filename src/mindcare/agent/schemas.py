@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 
 class ChatEvent(BaseModel):
-    """Một sự kiện phát ra trong lượt chạy Agent (dùng cho CLI và SSE ở Tuần 7)."""
+    """Một sự kiện phát ra trong lượt chạy Agent (dùng cho CLI và luồng SSE của API)."""
 
     type: Literal["token", "tool_call", "tool_result", "done", "error"]
     data: dict[str, Any] = Field(default_factory=dict)

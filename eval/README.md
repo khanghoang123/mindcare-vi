@@ -20,6 +20,10 @@ uv run python scripts/check_golden.py --config configs/retrieval/b0_dense_top3.y
 # Chấm retrieval trên dev (không cần API key)
 uv run python scripts/run_eval.py --config configs/retrieval/b0_dense_top3.yaml --split dev --metrics retrieval
 
+# So theo cặp hai lần chạy retrieval trên dev (bootstrap CI 95%; tên cấu hình = lần chạy dev mới nhất),
+# --details in các câu đổi kết quả kèm hạng của chunk chứa trích dẫn; --save ghi thêm vào bảng ablation
+uv run python scripts/compare_runs.py --base b0_dense_top3_qdrant --new e1_structural --details 10
+
 # Chấm generation trên dev (dùng --resume <dir> để tái sử dụng answers.jsonl & cache)
 uv run --env-file .env python scripts/run_eval.py --config configs/retrieval/b0_dense_top3.yaml --split dev --metrics generation --judge-config configs/eval/judge_v1.yaml --delay 1
 

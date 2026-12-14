@@ -5,11 +5,13 @@ import sys
 from collections import Counter, defaultdict
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 from mindcare.config import get_settings, load_yaml_config
 from mindcare.evaluation import (
     GoldenItem,
     LabelsSchema,
+    check_chunk_metadata,
     check_evidence_in_nodes,
     find_evidence_matches,
     get_split_path,
@@ -53,6 +55,20 @@ def parse_args() -> argparse.Namespace:
         type=Path,
         default=None,
         help="File cấu hình retrieval YAML để kiểm tra trích dẫn có nằm trọn trong ít nhất 1 chunk.",
+    )
+    parser.add_argument(
+        "--check-metadata",
+        action="store_true",
+        help="Đo độ khớp metadata (`disorder`, `section_type`) của chunk so với nhãn golden.",
+    )
+    parser.add_argument(
+        "--split",
+        choices=("dev", "test", "all"),
+        default="dev",
+        help=(
+            "Tập dùng cho `--check-metadata` (mặc định: dev). Chỉnh parser theo dev; "
+            "`all` chỉ dùng để báo cáo số cuối cùng."
+        ),
     )
     parser.add_argument(
         "--make-split",
@@ -137,6 +153,46 @@ def _print_stats(
     print("=" * 80)
 
 
+def _print_metadata_report(report: dict[str, Any], split: str) -> None:
+    """In tỷ lệ khớp metadata (`disorder`, `section_type`) và danh sách trích dẫn lệch."""
+    found = report["found_quotes"]
+    total = report["total_quotes"]
+    missing = report["missing_quotes"]
+    dis_ok = report["disorder_matched"]
+    sec_ok = report["section_matched"]
+
+    print("\n" + "=" * 80)
+    print(f"ĐỘ KHỚP METADATA CHUNK (split={split})")
+    print("=" * 80)
+    print(f"  Trích dẫn tìm thấy : {found}/{total} (bị cắt: {missing})")
+    print(
+        f"  Khớp rối loạn      : {dis_ok}/{found} ({report['disorder_rate']:.1%})  "
+        "[mục tiêu >= 98%]"
+    )
+    print(
+        f"  Khớp loại mục      : {sec_ok}/{found} ({report['section_rate']:.1%})  [mục tiêu >= 90%]"
+    )
+
+    dis_miss = report["disorder_mismatches"]
+    if dis_miss:
+        print(f"\n  Lệch rối loạn ({len(dis_miss)}):")
+        for row in dis_miss:
+            print(
+                f"    - [{row['id']}] nhãn={row['expected']} | parser={row['predicted']} "
+                f"| chunk={row['chunk_id']} (disorder='{row['disorder']}', sub='{row['subsection']}')"
+            )
+
+    sec_miss = report["section_mismatches"]
+    if sec_miss:
+        print(f"\n  Lệch loại mục ({len(sec_miss)}):")
+        for row in sec_miss:
+            print(
+                f"    - [{row['id']}] nhãn={row['expected']} | parser={row['predicted']} "
+                f"| chunk={row['chunk_id']} | '{row['quote']}'"
+            )
+    print("=" * 80)
+
+
 def main() -> None:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -168,6 +224,14 @@ def main() -> None:
     warnings: list[str] = []
     errors = validate_golden(items, labels, pages, warnings=warnings)
 
+    nodes = None
+    if args.check_metadata and args.config is None:
+        print(
+            "Lỗi: cần truyền '--config <file retrieval YAML>' khi bật '--check-metadata'.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
     if args.config is not None:
         try:
             retrieval_cfg = load_yaml_config(args.config, RetrievalConfig)
@@ -180,6 +244,19 @@ def main() -> None:
             sys.exit(1)
 
     _print_stats(items, labels, pages)
+
+    if args.check_metadata and nodes is not None:
+        try:
+            meta_items = (
+                items
+                if args.split == "all"
+                else load_golden(version=args.version, split=args.split, settings=settings)
+            )
+        except MindcareError as exc:
+            print(f"Lỗi nạp tập '{args.split}': {exc}", file=sys.stderr)
+            sys.exit(1)
+        meta_report = check_chunk_metadata(meta_items, nodes, labels)
+        _print_metadata_report(meta_report, split=args.split)
 
     if warnings:
         print(f"\nCẢNH BÁO ({len(warnings)}):")

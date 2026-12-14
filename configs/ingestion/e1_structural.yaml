@@ -1,0 +1,6 @@
+name: e1_structural
+chunk_strategy: structural
+max_tokens: 512
+min_tokens: 64
+overlap_line_max_tokens: 0
+use_summary_extractor: false

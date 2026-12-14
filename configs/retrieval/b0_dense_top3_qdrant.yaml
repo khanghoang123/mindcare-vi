@@ -1,0 +1,12 @@
+name: b0_dense_top3_qdrant
+index_name: dsm5_b0_token512__bge_m3
+ingestion_config: configs/ingestion/b0_token512.yaml
+embedding_model: BAAI/bge-m3
+vector_store: qdrant
+retrieval:
+  mode: dense
+  similarity_top_k: 3
+  similarity_cutoff: null
+response_mode: compact
+prompt: qa_answer.v1
+refusal_text: "Mình chưa tìm thấy thông tin phù hợp trong tài liệu để trả lời câu này."
