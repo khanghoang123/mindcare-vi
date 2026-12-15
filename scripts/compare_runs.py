@@ -5,6 +5,7 @@
 """
 
 import argparse
+import contextlib
 import json
 import sys
 from collections.abc import Sequence
@@ -36,6 +37,8 @@ from mindcare.retrieval.base import RetrievalConfig
 
 _PCT_METRICS = frozenset({"hit@1", "hit@3", "hit@5", "hit@10", "evidence_recall@5"})
 _TOP_SHOWN = 3
+# Loại điểm của chunk hạng 1 theo chế độ truy xuất; khác loại thì không so được.
+_SCORE_KINDS = {"dense": "cosine", "bm25": "BM25", "hybrid": "RRF"}
 
 
 @dataclass(frozen=True)
@@ -61,6 +64,31 @@ class _ChunkInfo:
             )
         page = f"tr. {self.page}" if self.page is not None else "tr. ?"
         return f"{self.chunk_id} [{page}] ({self.tokens} tok)"
+
+
+@dataclass(frozen=True)
+class _Run:
+    """Một lần chạy đem so: thư mục báo cáo, summary và cấu hình đọc lại từ `config_path`."""
+
+    label: str
+    run_dir: Path
+    summary: dict[str, Any]
+    cfg: RetrievalConfig | None
+    chunking: str | None
+
+    @property
+    def mode(self) -> str:
+        return self.cfg.retrieval.mode if self.cfg is not None else "dense"
+
+    def describe(self) -> str:
+        """Các thành phần retriever thật sự dùng, theo `mode` của cấu hình."""
+        parts = [f"mode={self.mode}", f"chunk={self.chunking or '?'}"]
+        if self.mode != "bm25":
+            parts.append(f"emb={self.summary.get('embedding_model', '?')}")
+            parts.append(f"store={self.summary.get('vector_store', 'simple')}")
+        if self.cfg is not None and self.mode != "dense":
+            parts.append(f"bm25={self.cfg.retrieval.bm25_tokenizer}")
+        return ", ".join(parts)
 
 
 def parse_args() -> argparse.Namespace:
@@ -155,16 +183,16 @@ def _load_run_files(run_dir: Path, label: str) -> tuple[dict[str, Any], list[Ret
     return summary, rows
 
 
-def _ingestion_name(summary: dict[str, Any]) -> str | None:
-    """Tên cấu hình chunk của một lần chạy, đọc lại từ `config_path` trong summary."""
+def _load_run(label: str, run_dir: Path, summary: dict[str, Any]) -> _Run:
+    """Đọc lại cấu hình retrieval và tên cấu hình chunk từ `config_path` trong summary."""
+    cfg: RetrievalConfig | None = None
+    chunking: str | None = None
     config_path = summary.get("config_path")
-    if not config_path:
-        return None
-    try:
-        retrieval_cfg = load_yaml_config(config_path, RetrievalConfig)
-        return load_yaml_config(retrieval_cfg.ingestion_config, IngestionConfig).name
-    except MindcareError:
-        return None
+    if config_path:
+        with contextlib.suppress(MindcareError):
+            cfg = load_yaml_config(config_path, RetrievalConfig)
+            chunking = load_yaml_config(cfg.ingestion_config, IngestionConfig).name
+    return _Run(label=label, run_dir=run_dir, summary=summary, cfg=cfg, chunking=chunking)
 
 
 def _fmt_val(metric: str, value: float | None, *, signed: bool = False) -> str:
@@ -193,23 +221,21 @@ def _fmt_ci(metric: str, bounds: list[float] | None) -> str:
     return f"[{lo}, {hi}]"
 
 
-def _print_comparison(
-    runs: Sequence[tuple[str, Path, dict[str, Any], str | None]],
-    result: dict[str, Any],
-) -> None:
-    (_, _, base_summary, base_chunking), (_, _, new_summary, new_chunking) = runs
+def _print_comparison(runs: tuple[_Run, _Run], result: dict[str, Any]) -> None:
+    base, new = runs
     counts = result["counts"]
     print("\n" + "=" * 92)
     print("SO SÁNH THEO CẶP (RETRIEVAL — NEW vs BASE)")
     print("=" * 92)
-    for label, run_dir, summary, chunking in runs:
+    for run in runs:
         print(
-            f"  {label:<5}: {summary.get('config_name', '?')} (chunk={chunking or '?'}, "
-            f"emb={summary.get('embedding_model', '?')}, "
-            f"store={summary.get('vector_store', 'simple')}, split={summary.get('split', '?')})"
+            f"  {run.label:<5}: {run.summary.get('config_name', '?')} "
+            f"({run.describe()}, split={run.summary.get('split', '?')})"
         )
-        print(f"         {_display_path(run_dir)}")
-    if base_summary.get("vector_store", "simple") != new_summary.get("vector_store", "simple"):
+        print(f"         {_display_path(run.run_dir)}")
+    if "bm25" not in (base.mode, new.mode) and base.summary.get(
+        "vector_store", "simple"
+    ) != new.summary.get("vector_store", "simple"):
         print("  Lưu ý: hai lần chạy khác kho vector.")
     print(
         f"  Số câu hỏi : {counts['total']} "
@@ -246,15 +272,15 @@ def _print_comparison(
                 f"{_fmt_ci('hit@5', stat['ci_95']):<22}"
             )
 
-    _print_top1_scores(base_summary, new_summary)
+    _print_top1_scores(base, new)
 
     changed = result["hit5_changed"]
     print("\n  Thay đổi từng câu:")
-    if base_chunking and new_chunking and base_chunking != new_chunking:
+    if base.chunking and new.chunking and base.chunking != new.chunking:
         # Mã chunk của hai cách chunk khác nhau không so trực tiếp được.
         print(
             "    - Khác danh sách top-10 : không so "
-            f"(khác cách chunk: {base_chunking} vs {new_chunking})"
+            f"(khác cách chunk: {base.chunking} vs {new.chunking})"
         )
     else:
         print(f"    - Khác danh sách top-10 : {result['diff_top10_count']}/{counts['total']} câu")
@@ -277,9 +303,14 @@ def _top1_medians(summary: dict[str, Any]) -> dict[str, float | None]:
     return (summary.get("retrieval") or {}).get("top1_score") or {}
 
 
-def _print_top1_scores(base_summary: dict[str, Any], new_summary: dict[str, Any]) -> None:
+def _print_top1_scores(base_run: _Run, new_run: _Run) -> None:
     """In trung vị điểm top-1 và độ chênh giữa câu trong phạm vi với câu ngoài phạm vi."""
-    base, new = _top1_medians(base_summary), _top1_medians(new_summary)
+    base_kind = _SCORE_KINDS.get(base_run.mode, base_run.mode)
+    new_kind = _SCORE_KINDS.get(new_run.mode, new_run.mode)
+    if base_kind != new_kind:
+        print(f"\n  Trung vị điểm top-1: không so (khác loại điểm: {base_kind} và {new_kind}).")
+        return
+    base, new = _top1_medians(base_run.summary), _top1_medians(new_run.summary)
     if not base and not new:
         return
 
@@ -303,7 +334,9 @@ def _print_top1_scores(base_summary: dict[str, Any], new_summary: dict[str, Any]
         ("chênh trong - off_domain", "off_domain_median"),
     ):
         print(f"    {label:<28} {_num(_gap(base, key)):>8}  {_num(_gap(new, key)):>8}")
-    if base_summary.get("embedding_model") != new_summary.get("embedding_model"):
+    if base_kind == "cosine" and base_run.summary.get("embedding_model") != new_run.summary.get(
+        "embedding_model"
+    ):
         print(
             "    Hai model embedding khác nhau: thang điểm không so trực tiếp được, "
             "chỉ so độ chênh."
@@ -417,14 +450,15 @@ def _print_side(
 
 
 def _print_details(
-    runs: Sequence[tuple[str, Path, dict[str, Any], str | None]],
+    runs: tuple[_Run, _Run],
     base_rows: Sequence[RetrievalEvalRow],
     new_rows: Sequence[RetrievalEvalRow],
     result: dict[str, Any],
     limit: int,
 ) -> None:
     """In chi tiết các câu đổi kết quả: top-3 hai bên, chunk chứa trích dẫn và hạng của nó."""
-    (_, _, base_summary, base_chunking), (_, _, _, new_chunking) = runs
+    base_run, new_run = runs
+    base_chunking, new_chunking = base_run.chunking, new_run.chunking
     if not base_chunking or not new_chunking:
         raise ConfigError("Không xác định được cấu hình chunk từ 'config_path' trong summary.json.")
 
@@ -437,7 +471,9 @@ def _print_details(
 
     base_chunks = _load_chunk_infos(base_chunking)
     new_chunks = base_chunks if new_chunking == base_chunking else _load_chunk_infos(new_chunking)
-    golden_items = load_golden(version=str(base_summary.get("golden_version", "v1")), split="dev")
+    golden_items = load_golden(
+        version=str(base_run.summary.get("golden_version", "v1")), split="dev"
+    )
     quotes_by_id = {
         item.id: [normalize_text(q) for src in item.gold_sources for q in src.evidence]
         for item in golden_items
@@ -504,8 +540,8 @@ def main() -> None:
         sys.exit(1)
 
     runs = (
-        ("Base", base_dir, base_summary, _ingestion_name(base_summary)),
-        ("New", new_dir, new_summary, _ingestion_name(new_summary)),
+        _load_run("Base", base_dir, base_summary),
+        _load_run("New", new_dir, new_summary),
     )
     _print_comparison(runs, result)
 

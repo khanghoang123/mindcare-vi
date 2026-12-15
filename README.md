@@ -64,8 +64,10 @@ make lint
 | E1 | Chunk theo cấu trúc | 82.0% | 0.711 | +0.119 [0.024, 0.216] | 75.4% | 1895 |
 | E2 | E1 + Vietnamese_Embedding | 78.7% | 0.659 | −0.052 [−0.124, 0.017] | 73.8% | 1856 |
 | **E2b** | **E1 + Vietnamese_Embedding_v2** | **85.2%** | **0.771** | +0.060 [0.007, 0.121] | **80.3%** | 1851 |
+| E3a | E2b + BM25 âm tiết (RRF) | 86.9% | 0.767 | −0.003 [−0.086, 0.075] | 79.2% | 1973 |
+| E3b | E2b + BM25 theo từ (RRF) | 83.6% | 0.753 | −0.018 [−0.087, 0.059] | 76.0% | 1930 |
 
-- ΔMRR@10 so theo cặp với dòng mốc: E1 so với B0, E2 và E2b so với E1.
-- Số dev dùng để chọn cấu hình; tập test chỉ đo một lần cho cấu hình cuối.
+- ΔMRR@10 so theo cặp với dòng mốc: E1 so với B0, E2 và E2b so với E1, E3a và E3b so với E2b.
+- Chỉ giữ thay đổi khi CI 95% của ΔHit@5 hoặc ΔMRR@10 nằm hẳn trên 0, nên hybrid (E3) không thay E2b. Số dev dùng để chọn cấu hình; tập test chỉ đo một lần cho cấu hình cuối.
 
 Chi tiết: [eval/README.md](eval/README.md) (phương pháp), [ablation.md](eval/results/ablation.md) (đủ chỉ số), [ADR 0001](docs/decisions/0001-structural-chunking.md), [ADR 0002](docs/decisions/0002-embedding-choice.md), [weekly_log](docs/weekly_log.md).

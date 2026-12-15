@@ -22,6 +22,7 @@ from mindcare.llm.factory import build_llm
 from mindcare.prompts.loader import load_prompt
 from mindcare.retrieval.base import AnswerWithSources, RetrievalConfig, RetrievedChunk, Retriever
 from mindcare.retrieval.dense import DenseRetriever
+from mindcare.retrieval.hybrid import HybridRetriever
 from mindcare.retrieval.sparse import BM25Retriever
 
 logger = logging.getLogger(__name__)
@@ -110,7 +111,7 @@ class RagEngine:
 
 def needs_dense_index(cfg: RetrievalConfig) -> bool:
     """Chế độ truy xuất có cần nạp index dense (Qdrant/lưu đĩa và model embedding) không."""
-    return cfg.retrieval.mode == "dense"
+    return cfg.retrieval.mode in {"dense", "hybrid"}
 
 
 def load_index_for_config(cfg: RetrievalConfig, settings: Settings) -> VectorStoreIndex | None:
@@ -143,15 +144,11 @@ def build_retriever(
 ) -> Retriever:
     """Tạo bộ truy xuất theo `cfg.retrieval.mode` (eval có thể ghi đè `top_k=10, use_cutoff=False`)."""
     active_settings = settings or get_settings()
-    resolved_top_k = top_k if top_k is not None else cfg.retrieval.similarity_top_k
-    cutoff = cfg.retrieval.similarity_cutoff if use_cutoff else None
+    params = cfg.retrieval
+    resolved_top_k = top_k if top_k is not None else params.similarity_top_k
+    cutoff = params.similarity_cutoff if use_cutoff else None
 
-    if cfg.retrieval.mode == "dense":
-        if index is None:
-            raise ConfigError(f"Cấu hình '{cfg.name}' dùng chế độ dense nhưng chưa nạp index.")
-        return DenseRetriever(index=index, top_k=resolved_top_k, cutoff=cutoff)
-
-    if cfg.retrieval.mode == "bm25":
+    if params.mode == "bm25":
         if cutoff is not None:
             raise ConfigError(
                 f"Cấu hình '{cfg.name}': `similarity_cutoff` là ngưỡng cosine của dense, "
@@ -159,11 +156,36 @@ def build_retriever(
             )
         return BM25Retriever(
             load_chunks_for_config(cfg, active_settings),
-            tokenizer=cfg.retrieval.bm25_tokenizer,
+            tokenizer=params.bm25_tokenizer,
             top_k=resolved_top_k,
         )
 
-    raise ConfigError(f"Chưa hỗ trợ chế độ truy xuất '{cfg.retrieval.mode}'.")
+    if index is None:
+        raise ConfigError(f"Cấu hình '{cfg.name}' dùng chế độ {params.mode} nhưng chưa nạp index.")
+
+    if params.mode == "dense":
+        return DenseRetriever(index=index, top_k=resolved_top_k, cutoff=cutoff)
+
+    if params.mode == "hybrid":
+        if resolved_top_k > params.candidate_top_k:
+            raise ConfigError(
+                f"Cấu hình '{cfg.name}': cần {resolved_top_k} chunk nhưng mỗi nhánh chỉ lấy "
+                f"{params.candidate_top_k} ứng viên (`candidate_top_k`)."
+            )
+        # Hai nhánh luôn lấy đủ `candidate_top_k`, để top-k sau khi trộn không phụ thuộc `top_k`.
+        return HybridRetriever(
+            dense=DenseRetriever(index=index, top_k=params.candidate_top_k),
+            sparse=BM25Retriever(
+                load_chunks_for_config(cfg, active_settings),
+                tokenizer=params.bm25_tokenizer,
+                top_k=params.candidate_top_k,
+            ),
+            top_k=resolved_top_k,
+            rrf_k=params.rrf_k,
+            cutoff=cutoff,
+        )
+
+    raise ConfigError(f"Chưa hỗ trợ chế độ truy xuất '{params.mode}'.")
 
 
 def build_engine(

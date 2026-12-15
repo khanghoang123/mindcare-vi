@@ -207,3 +207,35 @@
   - Viết lại truy vấn bằng LLM: chỉ thử khi Hit@5 của `lay_symptom` sau reranker vẫn là nhóm thấp nhất và dưới 80%.
   - `similarity_cutoff`: chỉ bật khi trên dev không từ chối nhầm câu trong phạm vi nào (`0/61`); ngưỡng so trên cosine của nhánh dense, không so trên điểm đã trộn.
   - `rrf_k`, số ứng viên và tham số BM25 (`k1 = 1.5`, `b = 0.75`) giữ mặc định, không dò trên dev.
+
+### Kết quả trên tập `dev` (61 câu trong phạm vi, cùng 368 chunk `E1`)
+
+| Chỉ số | `e2b` (dense) | Hybrid âm tiết | Δ (CI 95% theo cặp) | Hybrid theo từ | Δ (CI 95% theo cặp) |
+|---|---:|---:|---|---:|---|
+| Hit@1 | 70.5% | 67.2% | -3.3% [-14.8%, +8.2%] | 67.2% | -3.3% [-14.8%, +8.2%] |
+| Hit@3 | 80.3% | 85.2% | +4.9% [-4.9%, +14.8%] | 82.0% | +1.6% [-6.6%, +9.8%] |
+| Hit@5 | 85.2% | 86.9% | +1.6% [-6.6%, +9.8%] | 83.6% | -1.6% [-9.8%, +4.9%] |
+| Hit@10 | 90.2% | 93.4% | +3.3% [-3.3%, +9.8%] | 90.2% | +0.0% [-6.6%, +6.6%] |
+| MRR@10 | 0.7706 | 0.7673 | -0.0032 [-0.0859, +0.0747] | 0.7531 | -0.0175 [-0.0875, +0.0587] |
+| nDCG@10 | 0.7655 | 0.7411 | -0.0243 [-0.0914, +0.0394] | 0.7309 | -0.0346 [-0.0936, +0.0251] |
+| EvRecall@5 | 80.3% | 79.2% | -1.1% [-7.9%, +6.6%] | 76.0% | -4.4% [-11.2%, +1.9%] |
+| Token@5 | 1851.4 | 1973.4 | **+122.0** [+62.5, +186.3] | 1930.1 | **+78.6** [+11.0, +148.3] |
+| Hit@5 `lookup` (22 câu) | 100% | 90.9% | -9.1% [-22.7%, +0.0%] | 95.5% | -4.5% [-13.6%, +0.0%] |
+| Hit@5 `lay_symptom` (26 câu) | 69.2% | 76.9% | +7.7% [-3.9%, +23.1%] | 65.4% | -3.9% [-19.2%, +11.5%] |
+| Hit@5 `differential` (13 câu) | 92.3% | 100% | +7.7% [+0.0%, +23.1%] | 100% | +7.7% [+0.0%, +23.1%] |
+
+- **BM25 chạy riêng** (cùng 61 câu): Hit@5 `73.8%` (âm tiết) và `75.4%` (theo từ), MRR@10 `0.600` và `0.521`, đều thấp hơn dense; Token@5 `2051.9` và `1971.7`, dài hơn dense.
+- **Kết luận: giữ dense `e2b_vi_embedding_v2`, không dùng hybrid.** Với cả hai cách tách, CI của ΔHit@5 và ΔMRR@10 đều chứa 0, nên theo tiêu chí đã chốt giữ cấu hình ít thành phần hơn. Hybrid không làm tổng thể tốt lên hay kém đi mà đổi chất lượng giữa các nhóm câu: với tách âm tiết, MRR@10 của `lay_symptom` tăng `0.544 → 0.675`, còn của `lookup` giảm `0.977 → 0.837`. Ngữ cảnh top-5 dài thêm `122` token (CI nằm hẳn trên 0) do hybrid đưa vào các chunk mà BM25 chọn. Độ trễ gần như không đổi (p50 `191 → 200 ms`; nhánh BM25 tốn `0.3–2 ms` mỗi câu).
+- **Kiểm tra cài đặt:** điểm RRF tính lại từ hạng của từng nhánh khớp với điểm top-1 trong báo cáo ở cả 139 lượt tính được chính xác, và không có cặp chunk nào trong top-10 bị xếp ngược thứ tự → kết quả không đến từ lỗi khi trộn.
+- **Số lần thử trên dev:** 2 cấu hình hybrid (cộng 2 lần chạy BM25 riêng để đọc lỗi).
+
+### Phân tích các câu đổi kết quả
+- **`lay_symptom`: 9 câu lên hạng, 3 câu xuống hạng (tách âm tiết).** Ba câu mà phân tích `E1` cho rằng từ khóa có thể giúp đều lên hạng: `g011` (2 → 1), `g062` (4 → 1), `g098` (`differential`, 9 → 2). Thêm Hit@5 ở `g068` (ám ảnh – cưỡng bức, ngoài top-10 → 2), `g072` (stress cấp, 7 → 2) và `g073` (rối loạn thích ứng, 6 → 1). Chunk "hút" truy vấn bị đẩy khỏi top-3: `Ỉa đùn` còn ở 1/26 câu lời kể (dense: 5/26), `Đái dầm` 0/26 (dense: 2/26).
+- **`lookup`: 5/22 câu xuống hạng, mất Hit@5 ở `g001` (trầm cảm chủ yếu, 1 → 6) và `g043` (chán ăn tâm lý, 1 → 6).** Khi tách âm tiết, BM25 không nhận ra tên rối loạn: âm tiết `loạn` có trong 359/368 chunk, `thần` trong 158 chunk. Ở `g024` (rối loạn loạn thần ngắn), top-5 BM25 là chunk tiêu chuẩn của 5 rối loạn khác có chứa `kéo dài`, `tối thiểu`, `thời gian` như câu hỏi, còn chunk đúng không chứa từ nào trong ba từ này. Ở `g043`, 4/5 chunk top-5 BM25 thuộc các rối loạn ăn uống khác có nhắc tên "chán ăn tâm lý".
+- **Cơ chế của RRF:** chunk có trong cả hai danh sách 30 ứng viên (điểm ≥ `2/90 ≈ 0.022`) luôn đứng trên chunk chỉ có ở một danh sách (tối đa `1/61 ≈ 0.016`). Chunk đúng hạng 1 bên dense của `g001` không có trong 30 ứng viên BM25 nên rơi khỏi top-10. `g007` (lời kể trầm cảm, hạng 3 → ngoài top-10) cũng vậy: lời kể "chán nản, chẳng còn muốn làm chuyện gì mình từng thích" gần như không trùng chữ với văn bản tiêu chuẩn (chunk đúng chỉ chứa `19%` âm tiết của câu hỏi), nên BM25 không đưa chunk đúng vào 30 ứng viên.
+- **Tách theo từ so với tách âm tiết** (so cặp trực tiếp: ΔMRR@10 `-0.0143` [-0.0783, +0.0427]): tách từ giúp `lookup` (Hit@5 `95.5%` so với `90.9%`) vì tên rối loạn thành từ ghép ít gặp hơn (`loạn_thần` có trong 55/368 chunk; chunk đúng của `g024` ở hạng 4 trong BM25, so với hạng 24 khi tách âm tiết), nhưng làm hại `lay_symptom` (`65.4%` so với `76.9%`, mất `g068`, `g073`, `g075`). Tách từ làm mất các khớp ở mức âm tiết (ở `g073`, câu hỏi và chunk đúng chung 14 âm tiết nhưng chỉ 8 từ, chủ yếu `sau`, `khi`, `tháng`, `không`), và `underthesea` tách sai một số lời kể đời thường (`yên_dù` ở `g075`, `van_bếp` ở `g068`).
+
+### Hạn chế & hướng cải tiến tiếp theo
+- **Nguồn ứng viên cho reranker:** hybrid không xếp hạng tốt hơn nhưng phủ rộng hơn: chunk đúng nằm trong top-10 ở 57/61 câu (dense: 55/61); trong 6 câu dense không có chunk đúng ở top-10, BM25 tìm thấy chunk đúng trong 30 ứng viên ở 4 câu (`g051`, `g057`, `g068`, `g085`). Reranker chấm lại từng cặp câu hỏi – chunk, không dựa vào sự đồng thuận giữa hai nhánh, nên cần đo độ phủ ứng viên của dense và của hợp hai nhánh trước khi chọn nguồn ứng viên.
+- Chunk "hút" truy vấn vẫn còn ở dense (`Ỉa đùn` trong top-3 ở 5/26 câu lời kể) → kiểm tra lại sau reranker.
+- **BM25 tiếng Việt:** tách âm tiết mất nghĩa của từ ghép, tách từ lại sai ở lời kể đời thường. Nếu dùng lại BM25, có thể thử tách âm tiết kèm cặp âm tiết liền nhau (`loạn thần` thành một token) để không cần bộ tách từ.

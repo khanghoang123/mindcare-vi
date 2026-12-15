@@ -18,6 +18,7 @@ from mindcare.retrieval.engine import (
     load_index_for_config,
     needs_dense_index,
 )
+from mindcare.retrieval.hybrid import HybridRetriever, reciprocal_rank_fusion
 from mindcare.retrieval.sparse import BM25Retriever, Bm25Tokenizer, tokenize_for_bm25
 
 __all__ = [
@@ -26,6 +27,7 @@ __all__ = [
     "BM25Retriever",
     "Bm25Tokenizer",
     "DenseRetriever",
+    "HybridRetriever",
     "RagEngine",
     "RetrievalConfig",
     "RetrievedChunk",
@@ -37,5 +39,6 @@ __all__ = [
     "load_chunks_for_config",
     "load_index_for_config",
     "needs_dense_index",
+    "reciprocal_rank_fusion",
     "tokenize_for_bm25",
 ]
