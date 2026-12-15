@@ -13,7 +13,7 @@ def _parse_page(raw_page: object) -> int | None:
     return raw_page if isinstance(raw_page, int) and not isinstance(raw_page, bool) else None
 
 
-def _to_retrieved_chunk(node_with_score: NodeWithScore) -> RetrievedChunk:
+def to_retrieved_chunk(node_with_score: NodeWithScore) -> RetrievedChunk:
     """Chuyển đổi `NodeWithScore` của LlamaIndex sang schema `RetrievedChunk`."""
     node = node_with_score.node
     metadata = node.metadata or {}
@@ -62,4 +62,4 @@ class DenseRetriever:
         except Exception as exc:
             raise RetrievalError(f"Lỗi khi truy xuất ngữ cảnh từ chỉ mục vector: {exc}") from exc
 
-        return [_to_retrieved_chunk(node_with_score) for node_with_score in nodes]
+        return [to_retrieved_chunk(node_with_score) for node_with_score in nodes]

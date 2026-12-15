@@ -14,11 +14,17 @@ from mindcare.retrieval.engine import (
     RagEngine,
     build_engine,
     build_retriever,
+    load_chunks_for_config,
+    load_index_for_config,
+    needs_dense_index,
 )
+from mindcare.retrieval.sparse import BM25Retriever, Bm25Tokenizer, tokenize_for_bm25
 
 __all__ = [
     "DEFAULT_RETRIEVAL_CONFIG",
     "AnswerWithSources",
+    "BM25Retriever",
+    "Bm25Tokenizer",
     "DenseRetriever",
     "RagEngine",
     "RetrievalConfig",
@@ -28,4 +34,8 @@ __all__ = [
     "build_engine",
     "build_retriever",
     "format_citation",
+    "load_chunks_for_config",
+    "load_index_for_config",
+    "needs_dense_index",
+    "tokenize_for_bm25",
 ]

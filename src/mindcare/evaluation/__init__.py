@@ -62,10 +62,8 @@ from mindcare.evaluation.retrieval_metrics import (
     hit_at_k,
     mrr_at_k,
     ndcg_at_k,
-    normalize_text,
     paired_bootstrap_ci,
     relevance_flags,
-    tokenize_syllables,
 )
 from mindcare.evaluation.runner import (
     CachedAnswer,
@@ -75,6 +73,7 @@ from mindcare.evaluation.runner import (
     run_generation_eval,
     run_retrieval_eval,
 )
+from mindcare.text import normalize_text, tokenize_syllables
 
 __all__ = [
     "AuthorType",

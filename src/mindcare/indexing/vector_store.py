@@ -105,6 +105,26 @@ def read_index_meta(persist_dir: Path) -> IndexMetadata | None:
     return IndexMetadata.model_validate_json(meta_path.read_text(encoding="utf-8"))
 
 
+def verify_processed_file(
+    index_name: str,
+    processed_path: Path,
+    settings: Settings | None = None,
+) -> None:
+    """Báo lỗi nếu file chunk khác với file đã dùng khi dựng index (so `processed_sha256`)."""
+    meta = read_index_meta(get_index_persist_dir(index_name, settings=settings))
+    if meta is None or meta.processed_sha256 is None:
+        return
+    if not processed_path.exists():
+        raise ConfigError(
+            f"Không tìm thấy file chunk '{processed_path}' để đối chiếu với index '{index_name}'."
+        )
+    if file_sha256(processed_path) != meta.processed_sha256:
+        raise ConfigError(
+            f"File chunk '{processed_path}' đã thay đổi so với lúc dựng index '{index_name}'. "
+            "Hãy chạy lại 'scripts/build_index.py --config <config> --rebuild' trước khi dùng."
+        )
+
+
 def _check_index_meta(
     meta: IndexMetadata,
     index_name: str,

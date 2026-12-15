@@ -192,3 +192,18 @@
 - **Bảng tên mục dùng chung:** `SectionType` và `SECTION_TITLES` chuyển sang `mindcare/sections.py`, để parser, trích nguồn và golden set dùng chung một bảng; `citations.py` không phải import trực tiếp từ gói `ingestion`. Tách lại toàn bộ chunk E1 sau khi chuyển cho kết quả giống hệt file cũ (`368/368`), nên không phải dựng lại collection nào.
 - **`SummaryExtractor`: không dùng.** Dòng tiêu đề đầu mỗi chunk E1 đã mang đúng ngữ cảnh mà bản tóm tắt định bổ sung (tên rối loạn, tên mục). Bật extractor tốn một lời gọi LLM cho mỗi chunk (368 lời gọi với E1), và `IngestionCache` chỉ lưu khi cả bước chạy xong nên một lỗi 429 giữa chừng làm mất toàn bộ lượt gọi. Ingestion vẫn giữ 0 lời gọi LLM.
 - **Cấu hình mặc định:** `DEFAULT_RETRIEVAL_CONFIG` mà `ask.py` và `chat_cli.py` dùng khi không truyền `--config` vẫn là `b0_dense_top3` (index lưu đĩa, chạy được khi chưa bật Docker); chỉ chuyển sang cấu hình mới khi đã có số generation của cấu hình cuối.
+
+---
+
+## Cột mốc Thử nghiệm `E3` — Hybrid search (dense + BM25 tiếng Việt)
+
+### Thiết lập
+- **So sánh:** `e2b_vi_embedding_v2` (dense) với hybrid dense v2 + BM25, trộn bằng Reciprocal Rank Fusion (`k = 60`, mỗi nhánh 30 ứng viên). BM25 thử hai cách tách token: theo âm tiết, và theo từ bằng `underthesea` (`rối_loạn`, `ám_ảnh`, `cưỡng_bức`).
+- **BM25 chạy trong RAM (`bm25s`):** chỉ mục dựng lúc khởi động từ chính file chunk của collection (đối chiếu `processed_sha256`), gồm cả dòng tiêu đề `<rối loạn> – <tên mục>`; với 368 chunk mất `0.07 s` (âm tiết) hoặc `2.4 s` (theo từ). Chế độ `mode: bm25` chạy độc lập, không cần Qdrant hay model embedding.
+- **Phương án không dùng:** `BM25Retriever` của LlamaIndex mặc định dùng stemmer và stopword tiếng Anh, bỏ mọi token 1 ký tự (`ý`, `ở`), và tham số tách token tùy chỉnh đã bị đánh dấu bỏ. Sparse của BGE-M3 không dùng được với embedding v2 (v2 không có trọng số sparse); chạy thêm `bge-m3` chỉ để lấy sparse tốn thêm 2.3 GB RAM và một lượt encode mỗi câu hỏi trên CPU.
+- **Tiêu chí chốt trước khi chạy:** giữ hybrid khi CI 95% theo cặp của ΔHit@5 hoặc ΔMRR@10 nằm hẳn trên 0 và chỉ số còn lại không giảm; nếu không phân định được thì giữ dense (ít thành phần hơn). Nếu cả hai cách tách cùng đạt thì chọn tách âm tiết (không thêm thư viện), trừ khi so cặp trực tiếp cho thấy tách theo từ hơn rõ (CI của ΔMRR@10 nằm hẳn trên 0).
+- **Chốt trước cho các thử nghiệm sau trong tuần:**
+  - Reranker: cùng tiêu chí chất lượng, cộng ngân sách độ trễ: p50 của bước rerank ≤ `3 s` mỗi câu trên CPU. Reranker đạt chất lượng nhưng vượt ngân sách vẫn được giữ để đo chất lượng, còn khi chat trên CPU thì tắt mặc định.
+  - Viết lại truy vấn bằng LLM: chỉ thử khi Hit@5 của `lay_symptom` sau reranker vẫn là nhóm thấp nhất và dưới 80%.
+  - `similarity_cutoff`: chỉ bật khi trên dev không từ chối nhầm câu trong phạm vi nào (`0/61`); ngưỡng so trên cosine của nhánh dense, không so trên điểm đã trộn.
+  - `rrf_k`, số ứng viên và tham số BM25 (`k1 = 1.5`, `b = 0.75`) giữ mặc định, không dò trên dev.

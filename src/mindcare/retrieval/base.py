@@ -8,9 +8,14 @@ from pydantic import BaseModel, Field
 class RetrieverParams(BaseModel):
     """Tham số bộ truy xuất trong file `configs/retrieval/*.yaml`."""
 
-    mode: Literal["dense"] = "dense"
+    # dense: vector trên Qdrant/index lưu đĩa; bm25: từ khóa, dựng trong RAM từ file chunk.
+    mode: Literal["dense", "bm25"] = "dense"
+    # Số chunk đưa vào LLM (eval ghi đè bằng `eval_k`).
     similarity_top_k: int = Field(default=3, gt=0)
+    # Ngưỡng cosine của nhánh dense; không áp cho điểm BM25.
     similarity_cutoff: float | None = Field(default=None, ge=0.0, le=1.0)
+    # Cách tách token cho BM25: theo âm tiết, hoặc theo từ bằng `underthesea`.
+    bm25_tokenizer: Literal["syllable", "word"] = "syllable"
 
 
 class RetrievalConfig(BaseModel):

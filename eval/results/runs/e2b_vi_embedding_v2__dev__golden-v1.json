@@ -1,5 +1,5 @@
 {
-  "created_at": "2026-12-14T03:16:11.151831+00:00",
+  "created_at": "2026-12-15T09:11:53.019979+00:00",
   "config_name": "e2b_vi_embedding_v2",
   "config_path": "configs/retrieval/e2b_vi_embedding_v2.yaml",
   "index_name": "dsm5_e1_structural__vi_emb_v2",
@@ -10,7 +10,7 @@
   "metrics": "retrieval",
   "eval_k": 10,
   "limit": null,
-  "total_runtime_s": 23.23,
+  "total_runtime_s": 26.72,
   "counts": {
     "total_items": 72,
     "in_scope": 61,
@@ -85,9 +85,9 @@
       "off_domain_median": 0.1807
     },
     "retrieval_ms": {
-      "mean": 191.64,
-      "p50": 180.61,
-      "p95": 222.31
+      "mean": 203.91,
+      "p50": 190.6,
+      "p95": 278.91
     }
   }
 }

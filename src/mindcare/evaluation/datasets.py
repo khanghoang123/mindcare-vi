@@ -14,7 +14,6 @@ from llama_index.core.utils import get_tokenizer
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from mindcare.config import Settings, get_settings, load_yaml_config
-from mindcare.evaluation.retrieval_metrics import normalize_text, tokenize_syllables
 from mindcare.exceptions import ConfigError
 from mindcare.ingestion.loaders import Page
 from mindcare.ingestion.pipeline import (
@@ -24,6 +23,7 @@ from mindcare.ingestion.pipeline import (
 )
 from mindcare.retrieval.base import RetrievalConfig
 from mindcare.sections import SectionType
+from mindcare.text import normalize_text, tokenize_syllables
 
 logger = logging.getLogger(__name__)
 

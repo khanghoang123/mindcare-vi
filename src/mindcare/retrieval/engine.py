@@ -12,11 +12,17 @@ from llama_index.core.schema import NodeWithScore, TextNode
 
 from mindcare.config import Settings, get_settings, load_yaml_config
 from mindcare.exceptions import ConfigError, LLMUnavailableError, MindcareError
-from mindcare.indexing.vector_store import load_index
+from mindcare.indexing.vector_store import load_index, verify_processed_file
+from mindcare.ingestion.pipeline import (
+    IngestionConfig,
+    get_processed_nodes_path,
+    load_processed_nodes,
+)
 from mindcare.llm.factory import build_llm
 from mindcare.prompts.loader import load_prompt
 from mindcare.retrieval.base import AnswerWithSources, RetrievalConfig, RetrievedChunk, Retriever
 from mindcare.retrieval.dense import DenseRetriever
+from mindcare.retrieval.sparse import BM25Retriever
 
 logger = logging.getLogger(__name__)
 
@@ -102,18 +108,60 @@ class RagEngine:
         return asyncio.run(self.aanswer(question))
 
 
+def needs_dense_index(cfg: RetrievalConfig) -> bool:
+    """Chế độ truy xuất có cần nạp index dense (Qdrant/lưu đĩa và model embedding) không."""
+    return cfg.retrieval.mode == "dense"
+
+
+def load_index_for_config(cfg: RetrievalConfig, settings: Settings) -> VectorStoreIndex | None:
+    """Nạp index dense của cấu hình; trả `None` khi chế độ không cần (ví dụ `bm25`)."""
+    if not needs_dense_index(cfg):
+        return None
+    return load_index(
+        cfg.index_name,
+        cfg.embedding_model,
+        vector_store=cfg.vector_store,
+        expected_ingestion_config=Path(cfg.ingestion_config).stem,
+        settings=settings,
+    )
+
+
+def load_chunks_for_config(cfg: RetrievalConfig, settings: Settings) -> list[TextNode]:
+    """Đọc file chunk của cấu hình, sau khi đối chiếu `processed_sha256` với index đã dựng."""
+    ingestion_cfg = load_yaml_config(cfg.ingestion_config, IngestionConfig)
+    processed_path = get_processed_nodes_path(ingestion_cfg.name, settings=settings)
+    verify_processed_file(cfg.index_name, processed_path, settings=settings)
+    return load_processed_nodes(processed_path)
+
+
 def build_retriever(
     cfg: RetrievalConfig,
-    index: VectorStoreIndex,
+    index: VectorStoreIndex | None,
     top_k: int | None = None,
     use_cutoff: bool = True,
+    settings: Settings | None = None,
 ) -> Retriever:
     """Tạo bộ truy xuất theo `cfg.retrieval.mode` (eval có thể ghi đè `top_k=10, use_cutoff=False`)."""
+    active_settings = settings or get_settings()
     resolved_top_k = top_k if top_k is not None else cfg.retrieval.similarity_top_k
     cutoff = cfg.retrieval.similarity_cutoff if use_cutoff else None
 
     if cfg.retrieval.mode == "dense":
+        if index is None:
+            raise ConfigError(f"Cấu hình '{cfg.name}' dùng chế độ dense nhưng chưa nạp index.")
         return DenseRetriever(index=index, top_k=resolved_top_k, cutoff=cutoff)
+
+    if cfg.retrieval.mode == "bm25":
+        if cutoff is not None:
+            raise ConfigError(
+                f"Cấu hình '{cfg.name}': `similarity_cutoff` là ngưỡng cosine của dense, "
+                "không dùng được với điểm BM25."
+            )
+        return BM25Retriever(
+            load_chunks_for_config(cfg, active_settings),
+            tokenizer=cfg.retrieval.bm25_tokenizer,
+            top_k=resolved_top_k,
+        )
 
     raise ConfigError(f"Chưa hỗ trợ chế độ truy xuất '{cfg.retrieval.mode}'.")
 
@@ -128,17 +176,11 @@ def build_engine(
     active_settings = settings or get_settings()
     cfg = load_yaml_config(config_path, RetrievalConfig)
 
-    active_index = index or load_index(
-        cfg.index_name,
-        cfg.embedding_model,
-        vector_store=cfg.vector_store,
-        expected_ingestion_config=Path(cfg.ingestion_config).stem,
-        settings=active_settings,
-    )
+    active_index = index or load_index_for_config(cfg, active_settings)
     active_llm = llm or build_llm(settings=active_settings)
     prompt = load_prompt(cfg.prompt)
 
-    retriever = build_retriever(cfg, active_index)
+    retriever = build_retriever(cfg, active_index, settings=active_settings)
     synthesizer = get_response_synthesizer(
         llm=active_llm,
         response_mode=ResponseMode(cfg.response_mode),
@@ -147,8 +189,9 @@ def build_engine(
 
     model_name = getattr(active_llm, "model", None) or active_llm.metadata.model_name
     logger.info(
-        "Đã khởi tạo RagEngine '%s' (store='%s', index='%s', top_k=%d, cutoff=%s, prompt='%s', model='%s').",
+        "Đã khởi tạo RagEngine '%s' (mode='%s', store='%s', index='%s', top_k=%d, cutoff=%s, prompt='%s', model='%s').",
         cfg.name,
+        cfg.retrieval.mode,
         cfg.vector_store,
         cfg.index_name,
         cfg.retrieval.similarity_top_k,
