@@ -29,7 +29,7 @@ from mindcare.retrieval.sparse import BM25Retriever
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_RETRIEVAL_CONFIG = Path("configs/retrieval/b0_dense_top3.yaml")
+DEFAULT_RETRIEVAL_CONFIG = Path("configs/retrieval/rag_v02_dense.yaml")
 # Khóa metadata duy nhất LLM thấy trước mỗi chunk; `qa_answer.v2` dặn chép đúng dòng này.
 _SOURCE_LABEL_KEY = "Nguồn"
 

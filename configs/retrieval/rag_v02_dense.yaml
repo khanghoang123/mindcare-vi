@@ -1,0 +1,12 @@
+name: rag_v02_dense
+index_name: dsm5_e1_structural__vi_emb_v2
+ingestion_config: configs/ingestion/e1_structural.yaml
+embedding_model: AITeamVN/Vietnamese_Embedding_v2
+vector_store: qdrant
+retrieval:
+  mode: dense
+  similarity_top_k: 3
+  similarity_cutoff: 0.33
+response_mode: compact
+prompt: qa_answer.v2
+refusal_text: "Mình chưa tìm thấy thông tin phù hợp trong tài liệu để trả lời câu này."

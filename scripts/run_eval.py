@@ -21,7 +21,7 @@ def parse_args() -> argparse.Namespace:
         "--config",
         type=Path,
         default=DEFAULT_RETRIEVAL_CONFIG,
-        help="File cấu hình retrieval YAML (mặc định: configs/retrieval/b0_dense_top3.yaml).",
+        help=f"File cấu hình retrieval YAML (mặc định: {DEFAULT_RETRIEVAL_CONFIG.as_posix()}).",
     )
     parser.add_argument(
         "--split",

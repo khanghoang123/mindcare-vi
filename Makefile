@@ -1,6 +1,6 @@
 .PHONY: setup lint format test clean-data index ask chat eval compare golden-check qdrant-up qdrant-down
 
-RETRIEVAL_CONFIG ?= configs/retrieval/b0_dense_top3.yaml
+RETRIEVAL_CONFIG ?= configs/retrieval/rag_v02_dense.yaml
 GOLDEN ?= v1
 SPLIT ?= dev
 METRICS ?= retrieval
