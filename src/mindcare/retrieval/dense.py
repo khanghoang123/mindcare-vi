@@ -1,7 +1,6 @@
 """Bộ truy xuất vector đặc (Dense Retriever) cho cấu hình Baseline B0."""
 
 from llama_index.core import VectorStoreIndex
-from llama_index.core.postprocessor import SimilarityPostprocessor
 from llama_index.core.schema import MetadataMode, NodeWithScore
 
 from mindcare.exceptions import RetrievalError
@@ -13,7 +12,7 @@ def _parse_page(raw_page: object) -> int | None:
     return raw_page if isinstance(raw_page, int) and not isinstance(raw_page, bool) else None
 
 
-def _to_retrieved_chunk(node_with_score: NodeWithScore) -> RetrievedChunk:
+def to_retrieved_chunk(node_with_score: NodeWithScore) -> RetrievedChunk:
     """Chuyển đổi `NodeWithScore` của LlamaIndex sang schema `RetrievedChunk`."""
     node = node_with_score.node
     metadata = node.metadata or {}
@@ -36,7 +35,12 @@ def _to_retrieved_chunk(node_with_score: NodeWithScore) -> RetrievedChunk:
 
 
 class DenseRetriever:
-    """Truy xuất top-k đoạn văn bản gần nhất theo vector embedding (kèm lọc cutoff tùy chọn)."""
+    """Truy xuất top-k đoạn văn bản gần nhất theo vector embedding.
+
+    Khi có `cutoff`, ngưỡng so với cosine top-1 như nhánh dense của `HybridRetriever`: dưới
+    ngưỡng thì trả danh sách rỗng để engine từ chối mà không gọi LLM, còn đạt ngưỡng thì giữ
+    đủ `top_k` chunk.
+    """
 
     def __init__(
         self,
@@ -45,21 +49,22 @@ class DenseRetriever:
         cutoff: float | None = None,
     ) -> None:
         self._retriever = index.as_retriever(similarity_top_k=top_k)
-        self._postprocessor = (
-            SimilarityPostprocessor(similarity_cutoff=cutoff) if cutoff is not None else None
-        )
+        self._cutoff = cutoff
 
     async def aretrieve(self, query: str) -> list[RetrievedChunk]:
-        """Truy xuất các đoạn liên quan nhất tới `query` và lọc theo `cutoff` nếu có."""
+        """Truy xuất các đoạn liên quan nhất tới `query`; trả rỗng khi top-1 dưới `cutoff`."""
         cleaned_query = query.strip()
         if not cleaned_query:
             return []
 
         try:
             nodes = await self._retriever.aretrieve(cleaned_query)
-            if self._postprocessor is not None:
-                nodes = self._postprocessor.postprocess_nodes(nodes, query_str=cleaned_query)
         except Exception as exc:
             raise RetrievalError(f"Lỗi khi truy xuất ngữ cảnh từ chỉ mục vector: {exc}") from exc
 
-        return [_to_retrieved_chunk(node_with_score) for node_with_score in nodes]
+        chunks = [to_retrieved_chunk(node_with_score) for node_with_score in nodes]
+        if self._cutoff is not None and (
+            not chunks or max(chunk.score for chunk in chunks) < self._cutoff
+        ):
+            return []
+        return chunks

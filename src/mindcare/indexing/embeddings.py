@@ -27,6 +27,4 @@ def get_embed_model(
 ) -> HuggingFaceEmbedding:
     """Nạp mô hình HuggingFaceEmbedding, tự truyền `HF_TOKEN` nếu đã cấu hình trong `.env`."""
     active_settings = settings or get_settings()
-    raw_token = active_settings.hf_token.strip()
-    token = raw_token if raw_token and not raw_token.startswith("your_") else None
-    return _load_embed_model(model_name, token)
+    return _load_embed_model(model_name, active_settings.optional_hf_token)

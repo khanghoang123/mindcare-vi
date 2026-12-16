@@ -36,12 +36,7 @@ from mindcare.evaluation.retrieval_metrics import (
     relevance_flags,
 )
 from mindcare.exceptions import ConfigError
-from mindcare.indexing.vector_store import (
-    file_sha256,
-    get_index_persist_dir,
-    load_index,
-    read_index_meta,
-)
+from mindcare.indexing.vector_store import verify_processed_file
 from mindcare.ingestion.pipeline import IngestionConfig, get_processed_nodes_path
 from mindcare.retrieval import (
     DEFAULT_RETRIEVAL_CONFIG,
@@ -51,6 +46,7 @@ from mindcare.retrieval import (
     Retriever,
     build_engine,
     build_retriever,
+    load_index_for_config,
 )
 
 logger = logging.getLogger(__name__)
@@ -254,21 +250,9 @@ async def run_generation_eval(
 
 def _verify_processed_sha256(cfg: RetrievalConfig, settings: Settings) -> None:
     """Đảm bảo file chunk JSONL khớp với bản đã dùng khi dựng collection/index."""
-    meta = read_index_meta(get_index_persist_dir(cfg.index_name, settings=settings))
-    if meta is None or meta.processed_sha256 is None:
-        return
     ingestion_cfg = load_yaml_config(cfg.ingestion_config, IngestionConfig)
     processed_path = get_processed_nodes_path(ingestion_cfg.name, settings=settings)
-    if not processed_path.exists():
-        raise ConfigError(
-            f"Không tìm thấy file chunk '{processed_path}' để đối chiếu với index "
-            f"'{cfg.index_name}'."
-        )
-    if file_sha256(processed_path) != meta.processed_sha256:
-        raise ConfigError(
-            f"File chunk '{processed_path}' đã thay đổi so với lúc dựng index '{cfg.index_name}'. "
-            "Hãy chạy lại 'scripts/build_index.py --config <config> --rebuild' trước khi đánh giá."
-        )
+    verify_processed_file(cfg.index_name, processed_path, settings=settings)
 
 
 async def run_eval(
@@ -286,9 +270,14 @@ async def run_eval(
     judge_config_path: str | Path | None = None,
     compare_faithfulness: bool = False,
     cache_path: str | Path | None = None,
+    save: bool = True,
     settings: Settings | None = None,
 ) -> dict[str, Any]:
-    """Chạy đánh giá hoàn chỉnh (retrieval / generation / all) và xuất báo cáo."""
+    """Chạy đánh giá hoàn chỉnh (retrieval / generation / all) và xuất báo cáo.
+
+    `save=False` dành cho lần chạy chẩn đoán: không ghi `eval/results/`, và báo cáo nằm trong
+    `eval/reports/diagnostics/` để `compare_runs.py` (tìm lần chạy theo tên cấu hình) không lấy nhầm.
+    """
     if split == "test" and not allow_test:
         raise ConfigError(
             "Không cho phép chạy tập 'test' khi thiếu cờ '--allow-test' để tránh rò rỉ dữ liệu."
@@ -316,18 +305,14 @@ async def run_eval(
             raise ConfigError(f"Không tìm thấy thư mục chạy trước để resume: '{target_dir}'.")
     else:
         timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
-        target_dir = run_dir or (
-            active_settings.project_root / "eval" / "reports" / f"{cfg.name}_{split}_{timestamp}"
-        )
+        reports_dir = active_settings.project_root / "eval" / "reports"
+        if not save:
+            reports_dir = reports_dir / "diagnostics"
+        target_dir = run_dir or (reports_dir / f"{cfg.name}_{split}_{timestamp}")
 
     total_start = time.perf_counter()
-    index = load_index(
-        cfg.index_name,
-        cfg.embedding_model,
-        vector_store=cfg.vector_store,
-        expected_ingestion_config=Path(cfg.ingestion_config).stem,
-        settings=active_settings,
-    )
+    # Chế độ bm25 không cần Qdrant hay model embedding.
+    index = load_index_for_config(cfg, active_settings)
 
     retrieval_rows: list[RetrievalEvalRow] | None = None
     generation_rows: list[GenerationEvalRow] | None = None
@@ -350,7 +335,9 @@ async def run_eval(
     if metrics in {"retrieval", "all"}:
         _verify_processed_sha256(cfg, active_settings)
         corpus = load_corpus(cfg, settings=active_settings)
-        retriever = build_retriever(cfg, index, top_k=eval_k, use_cutoff=False)
+        retriever = build_retriever(
+            cfg, index, top_k=eval_k, use_cutoff=False, settings=active_settings
+        )
         logger.info(
             "Bắt đầu chấm retrieval '%s' trên %d câu (golden=%s, split=%s, eval_k=%d)...",
             cfg.name,
@@ -418,7 +405,7 @@ async def run_eval(
         correctness_pass=judge_cfg.correctness_pass,
         llm_calls=llm_calls,
     )
-    if split in {"dev", "test"} and limit is None:
+    if save and split in {"dev", "test"} and limit is None:
         save_run_summary(summary, settings=active_settings)
         update_ablation_table(settings=active_settings)
 

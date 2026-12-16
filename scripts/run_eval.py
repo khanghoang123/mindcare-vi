@@ -21,7 +21,7 @@ def parse_args() -> argparse.Namespace:
         "--config",
         type=Path,
         default=DEFAULT_RETRIEVAL_CONFIG,
-        help="File cấu hình retrieval YAML (mặc định: configs/retrieval/b0_dense_top3.yaml).",
+        help=f"File cấu hình retrieval YAML (mặc định: {DEFAULT_RETRIEVAL_CONFIG.as_posix()}).",
     )
     parser.add_argument(
         "--split",
@@ -92,6 +92,14 @@ def parse_args() -> argparse.Namespace:
         type=Path,
         default=None,
         help="Đường dẫn file cache chấm điểm JSONL (mặc định: data/cache/judge/judge_cache.jsonl).",
+    )
+    parser.add_argument(
+        "--no-save",
+        action="store_true",
+        help=(
+            "Lần chạy chẩn đoán: không ghi eval/results/ (runs, ablation.md); báo cáo ghi vào "
+            "eval/reports/diagnostics/."
+        ),
     )
     return parser.parse_args()
 
@@ -297,6 +305,7 @@ async def main() -> None:
             judge_config_path=args.judge_config,
             compare_faithfulness=args.compare_faithfulness,
             cache_path=args.cache_path,
+            save=not args.no_save,
             settings=settings,
         )
     except MindcareError as exc:

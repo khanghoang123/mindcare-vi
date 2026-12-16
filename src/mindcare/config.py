@@ -62,6 +62,12 @@ class Settings(BaseSettings):
     def index_dir(self) -> Path:
         return self.data_dir / "index_storage"
 
+    @property
+    def optional_hf_token(self) -> str | None:
+        """`HF_TOKEN` nếu đã điền trong `.env`; `None` khi để trống hoặc còn giá trị mẫu."""
+        token = self.hf_token.strip()
+        return token if token and not token.startswith("your_") else None
+
     def resolve_api_key(self, env_name: str) -> str:
         """Lấy giá trị khóa API theo tên biến trong cấu hình YAML."""
         mapping = {

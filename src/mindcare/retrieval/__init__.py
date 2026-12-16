@@ -2,6 +2,7 @@
 
 from mindcare.retrieval.base import (
     AnswerWithSources,
+    RerankerParams,
     RetrievalConfig,
     RetrievedChunk,
     Retriever,
@@ -14,13 +15,25 @@ from mindcare.retrieval.engine import (
     RagEngine,
     build_engine,
     build_retriever,
+    load_chunks_for_config,
+    load_index_for_config,
+    needs_dense_index,
 )
+from mindcare.retrieval.hybrid import HybridRetriever, reciprocal_rank_fusion
+from mindcare.retrieval.rerankers import CrossEncoderReranker, RerankingRetriever
+from mindcare.retrieval.sparse import BM25Retriever, Bm25Tokenizer, tokenize_for_bm25
 
 __all__ = [
     "DEFAULT_RETRIEVAL_CONFIG",
     "AnswerWithSources",
+    "BM25Retriever",
+    "Bm25Tokenizer",
+    "CrossEncoderReranker",
     "DenseRetriever",
+    "HybridRetriever",
     "RagEngine",
+    "RerankerParams",
+    "RerankingRetriever",
     "RetrievalConfig",
     "RetrievedChunk",
     "Retriever",
@@ -28,4 +41,9 @@ __all__ = [
     "build_engine",
     "build_retriever",
     "format_citation",
+    "load_chunks_for_config",
+    "load_index_for_config",
+    "needs_dense_index",
+    "reciprocal_rank_fusion",
+    "tokenize_for_bm25",
 ]

@@ -1,115 +1,95 @@
 # MindCare-VI — Trợ lý sàng lọc sức khỏe tinh thần (RAG + Agent)
 
-> **Lưu ý:** Đây là dự án nghiên cứu và thực hành kỹ thuật RAG + AI Agent tiếng Việt. Hệ thống chỉ hỗ trợ lắng nghe và cung cấp thông tin tham khảo từ tài liệu chuyên môn, **không** thay thế chẩn đoán hay điều trị của bác sĩ, chuyên gia tâm lý.
+Hỏi đáp tiếng Việt có trích nguồn trên tài liệu DSM-5, kèm agent trò chuyện nhiều lượt và bộ đánh giá trên golden set 120 câu.
 
-## 1. Yêu cầu môi trường
+> **Lưu ý:** dự án nghiên cứu, chỉ cung cấp thông tin tham khảo, **không** thay thế chẩn đoán hay điều trị của bác sĩ, chuyên gia tâm lý.
 
-- Python `3.12+`
-- [`uv`](https://docs.astral.sh/uv/) để quản lý môi trường và lockfile
-- Docker Desktop: chỉ cần cho các cấu hình dùng Qdrant (ví dụ `configs/retrieval/b0_dense_top3_qdrant.yaml`)
+## 1. Cài đặt
 
-## 2. Cài đặt nhanh
+Cần Python `3.12+`, [`uv`](https://docs.astral.sh/uv/) và Docker (cho Qdrant).
 
 ```bash
-# 1. Cài dependencies và dev tools
-uv sync --extra dev
-
-# 2. Tạo file biến môi trường từ bản mẫu
+make setup
 cp .env.example .env
 ```
 
-Điền khóa API miễn phí vào file `.env`:
-- **`GROQ_API_KEY`** (https://console.groq.com/keys) — mặc định làm model sinh (`LLM_PROFILE=groq`, model `openai/gpt-oss-120b`).
-- **`GEMINI_API_KEY`** (https://aistudio.google.com/apikey) — dùng làm model giám khảo tách biệt khi chạy đánh giá (`gemini-3.5-flash-lite`).
-- **`HF_TOKEN`** *(tùy chọn)* — token quyền `Read` trên Hugging Face để tắt cảnh báo unauthenticated khi tải `BAAI/bge-m3`.
+Điền vào `.env`:
+- `GROQ_API_KEY`: model sinh `openai/gpt-oss-120b`.
+- `GEMINI_API_KEY`: model giám khảo `gemini-3.5-flash-lite`, chỉ cần khi chấm generation.
+- `HF_TOKEN` *(tùy chọn)*: tải model từ Hugging Face.
 
-> **Lưu ý:** Chạy đánh giá (`scripts/run_eval.py`) bắt buộc cần **cả `GROQ_API_KEY` lẫn `GEMINI_API_KEY`** vì hệ thống thiết kế model giám khảo luôn khác model sinh để tránh thiên vị bản thân.
+Tài liệu DSM-5 không có trong repo (bản quyền): đặt file PDF vào `data/raw/`.
 
-## 3. Chuẩn bị dữ liệu (Không commit vào Git)
+## 2. Chạy
 
-Vì lý do bản quyền, tài liệu DSM-5 không nằm trong repository. Đặt file tài liệu nguồn PDF vào thư mục:
-
-```text
-data/raw/
-```
-
-## 4. Chạy Pipeline Offline (Làm sạch & Dựng Index)
+Các lệnh nhận `RETRIEVAL_CONFIG=<file trong configs/retrieval/>`; thêm cờ cho script bằng `ARGS="..."`.
+- **Mặc định là `rag_v02_dense.yaml`**, dùng để chat trên CPU: giữ prompt và ngưỡng từ chối của cấu hình cuối, nhưng truy xuất chỉ dùng dense.
+- **Cấu hình đo chất lượng là `rag_v02.yaml`**: thêm hybrid và reranker, nên mỗi câu chậm thêm khoảng 13 s trên CPU và phải nạp thêm một model khoảng 2.3 GB.
+- **Cả hai cần Qdrant đang chạy** (`make qdrant-up`).
 
 ```bash
-# 1. Làm sạch dữ liệu thô -> data/interim/dsm5_cleaned.{jsonl,txt}
-uv run python scripts/clean_data.py
+# Làm sạch dữ liệu, bật Qdrant, dựng index (ARGS=--rebuild để dựng lại từ đầu)
+make clean-data
+make qdrant-up
+make index
 
-# 2. Tách đoạn B0 (512 tokens) + Embedding BAAI/bge-m3 + Lưu VectorStoreIndex ra đĩa
-#    (--config nhận file cấu hình retrieval trong configs/retrieval/)
-uv run --env-file .env python scripts/build_index.py --config configs/retrieval/b0_dense_top3.yaml
+# Hỏi một câu, hoặc trò chuyện với agent (/reset, /exit)
+make ask Q="Tiêu chuẩn chẩn đoán rối loạn trầm cảm chủ yếu là gì?"
+make chat
 
-# 3. Với cấu hình dùng Qdrant: bật Qdrant bằng Docker (hoặc make qdrant-up) rồi dựng collection
-docker compose up -d qdrant
-uv run --env-file .env python scripts/build_index.py --config configs/retrieval/b0_dense_top3_qdrant.yaml
+# Đánh giá trên dev: retrieval (không tốn API), generation (có cache, --resume khi gặp 429)
+make eval RETRIEVAL_CONFIG=configs/retrieval/rag_v02.yaml
+make eval RETRIEVAL_CONFIG=configs/retrieval/rag_v02.yaml METRICS=all ARGS="--judge-config configs/eval/judge_v1.yaml --delay 1"
 
-# 4. Cấu hình đang dùng: chunk theo cấu trúc DSM-5 + AITeamVN/Vietnamese_Embedding_v2 trên Qdrant
-#    (--ingest-only: chỉ tách chunk và in thống kê, chưa tính embedding)
-uv run python scripts/build_index.py --config configs/retrieval/e2b_vi_embedding_v2.yaml --ingest-only
-uv run --env-file .env python scripts/build_index.py --config configs/retrieval/e2b_vi_embedding_v2.yaml
+# So theo cặp hai cấu hình (bootstrap CI 95%)
+make compare BASE=e1_structural NEW=e2b_vi_embedding_v2
+
+# Kiểm tra code
+make lint
 ```
 
-Thêm `--rebuild` để tách đoạn và tính embedding lại từ đầu. Qdrant chỉ mở cổng cho máy này, tại `http://127.0.0.1:6333` (biến `QDRANT_URL` trong `.env`). Mỗi cấu hình retrieval dùng một collection riêng; `index_meta.json` chặn việc nạp collection bằng model embedding khác hoặc khi file chunk đã đổi.
+## 3. Kết quả
 
-## 5. Chạy Pipeline Online (Hỏi đáp RAG, Agent & Đánh giá Baseline)
+### Baseline `B0` và cấu hình cuối `rag_v02`
 
-*(Mẹo: sau khi đã tải sẵn `BAAI/bge-m3` về máy, có thể đặt biến môi trường `HF_HUB_OFFLINE=1` để nạp offline nhanh hơn).*
+| Tập | Cấu hình | n (in/oos) | Hit@5 (CI 95%) | MRR@10 | EvRecall@5 | Correctness | Faithfulness | Relevancy | Từ chối OOS |
+|---|---|---|---|---:|---:|---:|---:|---:|---|
+| `dev` | `B0` | 61 / 11 | 78.7% [67.2, 88.5] | 0.592 | 69.8% | 4.16 / 5 | 89.4% | 75.4% | 11/11 |
+| `dev` | `rag_v02` | 61 / 11 | 93.4% [86.9, 98.4] | 0.826 | 85.8% | 4.43 / 5 | 99.4% | 98.4% | 11/11 |
+| `test` | `B0` | 41 / 7 | 75.6% [61.0, 87.8] | 0.585 | 64.0% | 4.54 / 5 | 87.2% | 68.3% | 7/7 |
+| `test` | `rag_v02` | 41 / 7 | 90.2% [80.5, 97.6] | 0.821 | 80.1% | 4.04 / 5 | 91.4% | 90.2% | 7/7 |
 
-```bash
-# 1. Hỏi đáp trực tiếp 1 câu kèm đoạn nguồn và độ trễ
-#    (mặc định dùng b0_dense_top3; với --config chunk theo cấu trúc, nguồn in dạng
-#     "Rối loạn trầm cảm chủ yếu, Tiêu chuẩn chẩn đoán, tr. 36")
-uv run --env-file .env python scripts/ask.py --config configs/retrieval/e2b_vi_embedding_v2.yaml "Tiêu chuẩn chẩn đoán rối loạn trầm cảm chủ yếu là gì?"
-
-# 2. Trò chuyện nhiều lượt với FunctionAgent (có 2 tool: lookup_dsm5 & save_session_note)
-#    Hỗ trợ lệnh /reset (tạo phiên mới) và /exit (thoát)
-uv run --env-file .env python scripts/chat_cli.py
-
-# 3. Kiểm tra tính hợp lệ của bộ Golden Set (120 câu)
-uv run python scripts/check_golden.py --config configs/retrieval/b0_dense_top3.yaml
-
-# 4. Chạy đánh giá Retrieval trên tập dev (chạy offline, không tốn API key)
-uv run python scripts/run_eval.py --config configs/retrieval/b0_dense_top3.yaml --split dev --metrics retrieval
-
-# 5. Chạy đánh giá Generation trên tập dev (có cache JSONL & hỗ trợ --resume)
-uv run --env-file .env python scripts/run_eval.py --config configs/retrieval/b0_dense_top3.yaml --split dev --metrics generation --judge-config configs/eval/judge_v1.yaml --delay 1
-
-# 6. So theo cặp hai cấu hình trên dev (bootstrap CI 95%); --save ghi thêm vào bảng ablation
-uv run python scripts/compare_runs.py --base e1_structural --new e2b_vi_embedding_v2 --details 10
-```
-
-## 6. Kết quả Đánh giá Baseline (`b0_dense_top3`)
-
-Đo trên bộ Golden Set độc lập `golden_v1` (120 câu; model sinh `openai/gpt-oss-120b`, giám khảo `gemini-3.5-flash-lite` tại `temp = 0.0` theo [configs/eval/judge_v1.yaml](configs/eval/judge_v1.yaml)):
-
-| Tập | n (in/oos) | Hit@5 (95% CI) | MRR@10 | nDCG@10 | EvRecall@5 | Correctness | Faithfulness (`claims`) | Từ chối OOS |
-|---|---|---|---:|---:|---:|---:|---:|---|
-| **`dev`** | 61 / 11 | **78.7%** `[67.2%, 88.5%]` | 0.5917 | 0.6147 | 69.8% | 4.16 / 5.0 | **89.4%** (đạt 100%: 74.6%) | 11/11 (100%) |
-| **`test`** | 41 / 7 | **75.6%** `[61.0%, 87.8%]` | 0.5853 | 0.6078 | 64.0% | 4.54 / 5.0 | **87.2%** (đạt 100%: 73.2%) | 7/7 (100%) |
-
-- Điểm nghẽn chính của B0 là nhóm lời kể đời thường `lay_symptom` (`Hit@5 = 65.4%` trên `dev`, `62.5%` trên `test`), với **13/16 câu sai trên `dev`** bắt nguồn từ lỗi truy xuất trượt.
-- *(Mốc sơ bộ `v0.1-baseline` trước đó trên 30 câu tự sinh đạt `Correctness 4.33/5`, `Faithfulness 1.0`, `Relevancy 0.97` — cao hơn do trùng từ khóa nguồn và chấm `YES/NO` thoáng.)*
-- Chi tiết phương pháp và bảng theo loại câu xem tại [eval/README.md](eval/README.md), [eval/results/ablation.md](eval/results/ablation.md) và [docs/weekly_log.md](docs/weekly_log.md).
+- **Hai cấu hình:**
+  - `B0`: chunk 512 token, `bge-m3`, dense top-3, prompt v1.
+  - `rag_v02`: chunk theo cấu trúc, `Vietnamese_Embedding_v2`, 20 ứng viên hybrid được `Vietnamese_Reranker` chấm lại, từ chối sớm khi cosine top-1 dưới `0.33`, prompt `qa_answer.v2` (chỉ dùng tài liệu, ghi nguồn theo nhãn từng đoạn).
+  - Ở cả hai cấu hình, LLM nhận 3 chunk.
+- **Điểm nghẽn của `B0`** là câu kể triệu chứng đời thường (`lay_symptom`: Hit@5 65.4% trên dev); 13/16 câu sai trên dev là do truy xuất trượt.
+- **Trên test, `rag_v02` truy xuất tốt hơn rõ** (ΔMRR@10 `+0.236` [+0.119, +0.349]) và Relevancy tăng (`+22.0%` [+7.3, +36.6]). Faithfulness tăng ít, CI chứa 0.
+- **Correctness trên test giảm `0.50`** [−1.05, +0.01], riêng `lay_symptom` giảm `1.06` [−2.13, −0.03], dù trên dev tăng `0.27`.
+  - Khi 3 chunk thiếu thông tin, prompt v2 nói rõ tài liệu không có, thay vì trả lời bằng kiến thức chung.
+  - `B0` trả lời đúng 9 câu test theo cách dùng kiến thức chung này.
+- **Trích nguồn và từ chối:** 97 trích dẫn trong câu trả lời test đều trỏ tới trang của chunk đưa cho LLM. Không câu trong phạm vi nào bị từ chối nhầm (0/61 trên dev, 0/41 trên test).
+- **Giới hạn:** Correctness, Faithfulness, Relevancy và Từ chối OOS do một giám khảo LLM (`gemini-3.5-flash-lite`) chấm, chưa kiểm chứng bằng người. Correctness chấm theo đáp án mẫu.
 
 ### Thử nghiệm truy xuất trên `dev` (61 câu trong phạm vi)
 
-| Cấu hình | Chunk | Embedding | Hit@5 | MRR@10 | EvRecall@5 | Token@5 | Δ MRR@10 so với dòng mốc (CI 95% theo cặp) |
-|---|---|---|---:|---:|---:|---:|---|
-| `b0_dense_top3_qdrant` | token 512 | `bge-m3` | 78.7% | 0.5917 | 69.8% | 2280.1 | mốc (trùng bản lưu đĩa ở 72/72 câu) |
-| `e1_structural` | theo cấu trúc | `bge-m3` | 82.0% | 0.7107 | 75.4% | 1894.8 | +0.119 [+0.024, +0.216] so với `B0` |
-| `e2_vi_embedding` | theo cấu trúc | `Vietnamese_Embedding` | 78.7% | 0.6592 | 73.8% | 1855.8 | -0.052 [-0.124, +0.017] so với `E1` |
-| **`e2b_vi_embedding_v2`** | theo cấu trúc | `Vietnamese_Embedding_v2` | **85.2%** | **0.7706** | **80.3%** | 1851.4 | +0.060 [+0.007, +0.121] so với `E1` |
+| | Thay đổi | Hit@5 | MRR@10 | ΔHit@5 (CI 95%) | ΔMRR@10 (CI 95%) | EvRecall@5 | Token@5 |
+|---|---|---:|---:|---|---|---:|---:|
+| B0 | Token 512 + bge-m3 | 78.7% | 0.592 | — | — | 69.8% | 2280 |
+| E1 | Chunk theo cấu trúc | 82.0% | 0.711 | +3.3% [−6.6, 13.1] | +0.119 [0.024, 0.216] | 75.4% | 1895 |
+| E2 | E1 + Vietnamese_Embedding | 78.7% | 0.659 | −3.3% [−11.5, 4.9] | −0.052 [−0.124, 0.017] | 73.8% | 1856 |
+| E2b | E1 + Vietnamese_Embedding_v2 | 85.2% | 0.771 | +3.3% [0.0, 8.2] | +0.060 [0.007, 0.121] | 80.3% | 1851 |
+| E3a | E2b + BM25 âm tiết (RRF) | 86.9% | 0.767 | +1.6% [−6.6, 9.8] | −0.003 [−0.086, 0.075] | 79.2% | 1973 |
+| E3b | E2b + BM25 theo từ (RRF) | 83.6% | 0.753 | −1.6% [−9.8, 4.9] | −0.018 [−0.087, 0.059] | 76.0% | 1930 |
+| E4a | E3a + bge-reranker-v2-m3 (20 ứng viên) | 90.2% | 0.784 | +4.9% [0.0, 11.5] | +0.014 [−0.057, 0.093] | 84.4% | 1932 |
+| **E4b** | **E3a + Vietnamese_Reranker (20 ứng viên)** | **93.4%** | **0.826** | +8.2% [1.6, 16.4] | +0.056 [−0.013, 0.144] | **85.8%** | 1863 |
 
-- Đây là số trên tập dev dùng để chọn cấu hình; số trên tập test sẽ đo một lần cho cấu hình cuối.
-- Lý do chọn và các kiểm tra độ chắc: [ADR 0001 — chunking theo cấu trúc](docs/decisions/0001-structural-chunking.md), [ADR 0002 — chọn embedding](docs/decisions/0002-embedding-choice.md).
+- Δ so theo cặp với dòng mốc: E1 so với B0; E2 và E2b so với E1; E3a, E3b, E4a, E4b so với E2b.
+- Chỉ giữ thay đổi khi CI 95% của ΔHit@5 hoặc ΔMRR@10 nằm hẳn trên 0:
+  - hybrid (E3) không thay được E2b;
+  - reranker `Vietnamese_Reranker` (E4b) đạt nhờ ΔHit@5;
+  - `bge-reranker-v2-m3` (E4a) chưa đạt.
+- Số dev dùng để chọn cấu hình; tập test chỉ đo một lần cho cấu hình cuối.
+- Reranker chạy trên CPU mất khoảng 13.7 s mỗi câu (p50; E2b mất 0.19 s), nên chỉ bật trong cấu hình đo chất lượng `rag_v02`. Cấu hình chat mặc định `rag_v02_dense` dùng truy xuất của E2b.
 
-## 7. Kiểm tra chất lượng code
-
-```bash
-uv run ruff check .
-uv run ruff format --check .
-```
+Chi tiết: [eval/README.md](eval/README.md) (phương pháp), [ablation.md](eval/results/ablation.md) (đủ chỉ số), [ADR 0001](docs/decisions/0001-structural-chunking.md), [ADR 0002](docs/decisions/0002-embedding-choice.md), [ADR 0003](docs/decisions/0003-hybrid-search.md), [ADR 0004](docs/decisions/0004-reranker.md), [weekly_log](docs/weekly_log.md).
