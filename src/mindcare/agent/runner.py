@@ -17,6 +17,8 @@ from mindcare.exceptions import MindcareError
 
 logger = logging.getLogger(__name__)
 
+EMPTY_REPLY_MESSAGE = "Không nhận được nội dung trả lời từ mô hình; vui lòng gửi lại tin nhắn."
+
 
 async def run_turn(
     agent: FunctionAgent,
@@ -57,6 +59,10 @@ async def run_turn(
         content = (
             (result.response.content or "") if isinstance(result, AgentOutput) else str(result)
         )
+        if not content.strip():
+            logger.warning("Agent kết thúc lượt mà không có nội dung trả lời.")
+            yield ChatEvent(type="error", data={"message": EMPTY_REPLY_MESSAGE})
+            return
         yield ChatEvent(type="done", data={"content": content})
     except MindcareError as exc:
         logger.exception("Lỗi nghiệp vụ MindcareError trong lượt chạy Agent.")

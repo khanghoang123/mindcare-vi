@@ -582,3 +582,22 @@ Ma trận quy lỗi (cùng định nghĩa như trên dev):
   - Quyết định từ chối trùng với `rag_v02` ở mọi câu: 0/61 câu dev và 0/41 câu test trong phạm vi bị từ chối nhầm; chặn 8/11 câu ngoài phạm vi trên dev và 6/7 trên test.
   - Cosine top-1 thấp nhất của câu trong phạm vi là `0.360` trên dev và `0.416` trên test.
 - **Chưa chạy generation cho `rag_v02_dense`.** Số generation của cấu hình cuối là của `rag_v02`.
+
+---
+
+## Sửa phản hồi rỗng và giới hạn đầu ra của model sinh
+
+- **Dấu hiệu trên tập test của `rag_v02`:**
+  - `g012` nhận chuỗi `Empty Response`. Model không sinh nội dung, LlamaIndex thay câu trả lời rỗng bằng chuỗi này, còn engine chỉ kiểm tra chuỗi rỗng nên không phát hiện.
+  - 4/41 câu khác dừng giữa câu.
+- **Nguyên nhân nhiều khả năng:** `gpt-oss-120b` suy luận trước khi trả lời, trong khi `max_tokens = 1024` đúng bằng mức mặc định mà tài liệu Groq ghi là có thể quá thấp cho bài cần suy luận. Tài liệu không nói rõ token suy luận có tính vào giới hạn đầu ra của chat completions hay không, nên đây là suy luận từ hiện tượng, chưa được kiểm chứng.
+- **Sửa:**
+  - `configs/llm/groq.yaml`: `max_tokens` từ 1024 lên 4096 (giới hạn đầu ra của model này trên Groq là 65,536).
+  - `reasoning_effort: medium` là giá trị mặc định theo tài liệu Groq; đặt rõ để mức suy luận không đổi.
+  - `LLMProfile` có thêm trường `reasoning_effort`. Khi được đặt, giá trị này được gửi kèm request qua `additional_kwargs`. Profile Gemini của giám khảo không đổi.
+  - `RagEngine` coi `Empty Response` là phản hồi rỗng và báo `LLMUnavailableError`, như mọi lỗi gọi model. Lần chạy đánh giá vì vậy dừng lại và chạy tiếp được bằng `--resume`.
+  - Agent: một lượt kết thúc mà không có nội dung thì báo lỗi rõ ràng, thay vì in dòng trống.
+- **Kiểm tra không gọi API:**
+  - request dựng từ profile `groq` mang `max_tokens = 4096` và `reasoning_effort = medium`;
+  - với một LLM giả trả về chuỗi rỗng, synthesizer trả `Empty Response` và `RagEngine` báo `LLMUnavailableError`.
+- **Ảnh hưởng tới số đã đo:** mọi số generation của `B0` và `rag_v02` trên dev và test đều đo với `max_tokens = 1024`, và không chạy lại. Các lần đo generation sau dùng 4096.
