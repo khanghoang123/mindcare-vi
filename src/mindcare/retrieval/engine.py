@@ -21,6 +21,7 @@ from mindcare.ingestion.pipeline import (
 from mindcare.llm.factory import build_llm
 from mindcare.prompts.loader import load_prompt
 from mindcare.retrieval.base import AnswerWithSources, RetrievalConfig, RetrievedChunk, Retriever
+from mindcare.retrieval.citations import format_citation
 from mindcare.retrieval.dense import DenseRetriever
 from mindcare.retrieval.hybrid import HybridRetriever
 from mindcare.retrieval.rerankers import CrossEncoderReranker, RerankingRetriever
@@ -29,19 +30,21 @@ from mindcare.retrieval.sparse import BM25Retriever
 logger = logging.getLogger(__name__)
 
 DEFAULT_RETRIEVAL_CONFIG = Path("configs/retrieval/b0_dense_top3.yaml")
+# Khóa metadata duy nhất LLM thấy trước mỗi chunk; `qa_answer.v2` dặn chép đúng dòng này.
+_SOURCE_LABEL_KEY = "Nguồn"
 
 
 def _chunk_to_node_with_score(chunk: RetrievedChunk) -> NodeWithScore:
-    """Chuyển `RetrievedChunk` về `NodeWithScore` để đưa vào ResponseSynthesizer."""
-    metadata: dict[str, object] = {}
-    if chunk.page is not None:
-        metadata["page"] = chunk.page
-    if chunk.disorder is not None:
-        metadata["disorder"] = chunk.disorder
-    if chunk.section_type is not None:
-        metadata["section_type"] = chunk.section_type
+    """Chuyển `RetrievedChunk` về `NodeWithScore` để đưa vào ResponseSynthesizer.
 
-    node = TextNode(id_=chunk.chunk_id, text=chunk.text, metadata=metadata)
+    LLM thấy một dòng `Nguồn: <nhãn>` trước nội dung mỗi chunk, cùng nhãn với phần trích dẫn
+    in cho người dùng (`format_citation`), thay cho `page`, `disorder`, `section_type` thô.
+    """
+    node = TextNode(
+        id_=chunk.chunk_id,
+        text=chunk.text,
+        metadata={_SOURCE_LABEL_KEY: format_citation(chunk)},
+    )
     return NodeWithScore(node=node, score=chunk.score)
 
 

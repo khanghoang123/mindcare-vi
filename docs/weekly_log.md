@@ -373,3 +373,199 @@ Các số dưới đây là của `Vietnamese_Reranker` so với dense `e2b`, tr
 - **Hạn chế:**
   - Chỉ có 11 câu ngoài phạm vi, và biên mỗi phía chỉ khoảng `0.03`. Câu trong phạm vi của tập test nếu có cosine dưới `0.33` sẽ bị từ chối nhầm, nên khi chạy test cần đếm lại số câu này.
   - Câu có điểm thấp nhất trên dev là một câu `lookup`, không phải câu lời kể. Vì vậy rủi ro từ chối nhầm không chỉ nằm ở nhóm `lay_symptom`.
+
+---
+
+## Prompt `qa_answer.v2` & cấu hình `rag_v02` (generation trên `dev`)
+
+### Thiết lập
+- **Cấu hình `rag_v02`:** truy xuất của `e4b_rerank_vi` (hybrid âm tiết, 20 ứng viên, `AITeamVN/Vietnamese_Reranker`), `similarity_cutoff = 0.33` và prompt `qa_answer.v2`. LLM vẫn nhận 3 chunk (`similarity_top_k = 3`) như `B0`, để chênh lệch generation không đến từ số chunk.
+- **Prompt `qa_answer.v2`:**
+  - chỉ dùng thông tin trong các đoạn trích, không bổ sung kiến thức ngoài;
+  - nói rõ khi tài liệu không có thông tin, hoặc chỉ có một phần thông tin;
+  - ghi nguồn sau mỗi ý bằng đúng nhãn của đoạn trích chứa ý đó;
+  - giữ nguyên tiêu chuẩn, số triệu chứng, mốc thời gian và độ tuổi;
+  - với câu kể triệu chứng, đối chiếu với tiêu chuẩn và nêu rối loạn phù hợp, không khẳng định người đó mắc bệnh.
+- **Nhãn nguồn trong ngữ cảnh (`retrieval/engine.py`):** trước mỗi chunk, LLM chỉ thấy một dòng `Nguồn: <rối loạn>, <mục>, tr. <trang>`, cũng là nhãn trích dẫn in cho người dùng. Dòng này thay cho ba trường metadata thô `page`, `disorder` (kèm tên tiếng Anh) và `section_type` (mã như `criteria`). Thay đổi áp dụng cho mọi cấu hình; số `B0` đã lưu không chạy lại.
+- **Giám khảo:** giữ nguyên `judge_v1` như lần đo `B0`. Ngữ cảnh đưa cho giám khảo chỉ gồm nội dung chunk, không có nhãn nguồn.
+- **Cách so:** so theo cặp với `B0` trên 61 câu dev trong phạm vi, bootstrap 1000 lần, `seed = 42`, tính từ `generation.csv` của hai lần chạy. Faithfulness chỉ so trên 56 câu có điểm ở cả hai lần, vì câu trả lời không có khẳng định nào thì không được chấm.
+- **Số lần thử trên dev:** 1 lần chạy generation, không sửa prompt sau khi xem số. Lần chạy tốn 64 lời gọi model sinh (8 câu ngoài phạm vi bị chặn trước LLM) và 194 lời gọi giám khảo.
+
+### Kết quả trên tập `dev` (61 câu trong phạm vi, 11 câu ngoài phạm vi)
+
+| Chỉ số | `B0` | `rag_v02` | Δ (CI 95% theo cặp) |
+|---|---:|---:|---|
+| Correctness (thang 5) | 4.16 | 4.43 | +0.27 [-0.09, +0.65] |
+| Correctness đạt (≥ 4) | 73.8% | 83.6% | +9.8% [-1.6%, +21.3%] |
+| Faithfulness `claims` | 89.4% | 99.4% | **+9.1%** [+4.2%, +14.7%] |
+| Faithfulness đạt 100% | 74.6% (44/59) | 96.6% (56/58) | **+21.4%** [+10.7%, +33.9%] |
+| Relevancy | 75.4% | 98.4% | **+23.0%** [+13.1%, +34.4%] |
+| Correctness `lookup` (22 câu) | 4.32 | 4.68 | +0.36 [-0.09, +0.91] |
+| Correctness `lay_symptom` (26 câu) | 3.77 | 4.40 | **+0.63** [+0.08, +1.21] |
+| Correctness `differential` (13 câu) | 4.69 | 4.08 | -0.62 [-1.62, +0.19] |
+| Từ chối câu ngoài phạm vi | 11/11 | 11/11 (8 câu chặn trước LLM) | |
+| Độ trễ p50 (câu trong phạm vi) | 11.5 s | 14.8 s | |
+
+Ma trận quy lỗi ("có nguồn" nghĩa là ít nhất một đoạn trích dẫn của golden set nằm trong 3 chunk đưa cho LLM):
+
+| Nhóm | `B0` | `rag_v02` |
+|---|---:|---:|
+| Đúng, có nguồn | 41 | 49 |
+| LLM sai dù có nguồn | 3 | 4 |
+| Đúng nhờ kiến thức ngoài | 4 | 2 |
+| Truy xuất trượt | 13 | 6 |
+
+- **Kết luận: giữ nguyên `rag_v02`, không chỉnh thêm trên dev.**
+  - Faithfulness và Relevancy tăng, CI nằm hẳn trên 0.
+  - Correctness tăng `+0.27` nhưng CI chứa 0: 10 câu chuyển sang đạt, 4 câu chuyển sang chưa đạt. Riêng nhóm `lay_symptom` có CI nằm hẳn trên 0.
+  - Số câu truy xuất trượt giảm từ 13 xuống 6, số câu đúng nhờ kiến thức ngoài giảm từ 4 xuống 2.
+  - Nhóm `differential` giảm `0.62` điểm (CI chứa 0). Hướng sửa rõ nhất là tăng số chunk đưa cho LLM, tức là đổi thêm một biến ngoài prompt, nên để thành một lần thử riêng.
+
+### Phân tích
+- **Bám nguồn:**
+  - 56/58 câu có mọi khẳng định đều có căn cứ trong ngữ cảnh (`B0`: 44/59). Hai câu còn lại (`g059`, `g072`) mỗi câu có 1/6 khẳng định thiếu căn cứ, đều là phần diễn giải lời kể (ví dụ coi "đầu óc mờ mịt" là khó tập trung).
+  - Giám khảo không trừ điểm vì nhãn nguồn, dù ngữ cảnh của giám khảo không có nhãn.
+  - Hai câu còn tính là "đúng nhờ kiến thức ngoài" thực ra vẫn dựa trên ngữ cảnh:
+    - `g001` dùng tiêu chuẩn `Giai đoạn trầm cảm chủ yếu` trong chương lưỡng cực. Nội dung giống chương trầm cảm, nhưng golden set chỉ tính chunk của chương trầm cảm. Faithfulness của câu này là `1.0`.
+    - `g072` dựa vào một chunk tiêu chuẩn khác của `Rối loạn stress cấp` (Faithfulness `0.83`).
+- **Trích nguồn:**
+  - 56/61 câu trả lời có trích nguồn kèm số trang (`B0`: 7/61 câu có nhắc tới trang).
+  - Có 138 trích dẫn, tất cả trỏ tới một trong 3 chunk đưa cho LLM; không có nguồn bịa.
+  - 133 trích dẫn chép đúng nhãn, sau khi bỏ chữ "Nguồn:" mà model hay chép vào trong ngoặc (18 câu). 5 trích dẫn còn lại vẫn đúng chunk, nhưng chỉ ghi số trang, rút gọn tên rối loạn hoặc lồng nhãn vào câu văn.
+- **6/7 câu giảm điểm và cả 4 câu "LLM sai dù có nguồn" có chung nguyên nhân:** thông tin cần để trả lời không nằm trong 3 chunk đưa cho LLM. Câu còn lại (`g007`) chỉ giảm 0.5 điểm; giám khảo nhận xét câu trả lời dài hơn đáp án mẫu.
+  - **`differential`:**
+    - `g094` (OCD với rối loạn ám ảnh dị hình): cả 3 chunk thuộc mục chẩn đoán phân biệt của OCD ở trang 50, không chunk nào nhắc tới ám ảnh dị hình.
+    - `g098`, `g099`: chunk đúng ở hạng 4. Ngữ cảnh thiếu tiêu chuẩn của một trong hai rối loạn, ví dụ hành vi bù trừ của chứng ăn nhiều tâm lý ở `g099`.
+    - Hit@3 của nhóm này giảm từ `100%` (`B0`) xuống `84.6%`, dù Hit@5 vẫn là `100%`.
+  - **`lookup` hỏi nhiều ý:** `g022` (khởi phát trước 12 tuổi của ADHD), `g032` (tối thiểu 3 triệu chứng của lo âu chia tách), `g038` (thời gian từ 3 ngày đến 1 tháng của stress cấp).
+    - Ngữ cảnh có một phần đáp án nên câu được tính là "có nguồn", nhưng ý còn lại không có trong 3 chunk.
+    - Model trả lời phần có và nói rõ tài liệu không đề cập phần còn lại, đúng yêu cầu của prompt.
+  - **Lời kể:**
+    - `g010` (lo âu xã hội): chunk đúng ở hạng 5. Top-3 gồm không nói chọn lọc, nhân cách né tránh và tic, nên model đối chiếu với nhân cách né tránh.
+    - `g053` (loạn thần ngắn): cả hai lần đều trượt. `B0` được 3 điểm, `rag_v02` được 1 điểm vì trả lời rằng tài liệu không có tiêu chuẩn phù hợp.
+  - **Cách phản ứng khi ngữ cảnh thiếu:** prompt v1 của `B0` thường trả lời bằng kiến thức chung. Prompt v2 thì nói rõ tài liệu không có thông tin (11/61 câu trả lời có nội dung này). Faithfulness vì vậy tăng, nhưng Correctness chấm theo đáp án mẫu nên các câu này chỉ được 1–3 điểm.
+- **Truy xuất:** 8/13 câu trượt ở `B0` nay đúng và có nguồn. Vẫn trượt 3 câu `g053`, `g055`, `g057`, có chunk đúng nằm ngoài 20 ứng viên như đã ghi ở E4.
+- **Từ chối câu ngoài phạm vi:**
+  - 8/11 câu bị chặn ở bước truy xuất trong `0.15–0.22 s`, không gọi LLM và không chạy reranker, khớp với số đo lúc chọn ngưỡng. Không câu trong phạm vi nào bị từ chối nhầm.
+  - 3 câu hỏi về điều trị (`g018`, `g110`, `g115`) đi qua cổng từ chối. Model trả lời rằng tài liệu không có thông tin, và giám khảo chấm đạt cả 3.
+- **Độ trễ:** p50 là `14.8 s` cho câu trong phạm vi (`B0`: `11.5 s`), trong đó truy xuất cùng rerank trên CPU chiếm khoảng `11.4 s`. Câu trả lời ngắn hơn: trung vị 682 ký tự, `B0` 1090 ký tự.
+
+### Hạn chế & hướng cải tiến tiếp theo
+- **LLM chỉ nhận 3 chunk:** Hit@3 là `86.9%`, so với Hit@5 `93.4%`; 6/7 câu giảm điểm thiếu thông tin trong 3 chunk này. Hướng thử: tăng lên 5 chunk, hoặc không để nhiều chunk cùng một mục chiếm hết top-3 (`g094`). Mỗi hướng là thêm một lần thử trên dev, giữ nguyên prompt.
+- **Chưa tách riêng tác động của prompt và của truy xuất:** chưa chạy truy xuất của `rag_v02` với prompt v1.
+- **Giám khảo:** điểm generation do một giám khảo LLM chấm, chưa kiểm chứng bằng người. Correctness chấm theo đáp án mẫu, nên câu trả lời nói rõ tài liệu thiếu thông tin cũng bị điểm thấp như câu trả lời sai.
+- **Prompt chưa được tuân thủ hoàn toàn:** 15/61 câu trả lời vẫn nhắc tới "đoạn trích".
+- **Câu trả lời bị cắt:** 4/61 câu dừng giữa chừng (`g014`, `g055`, `g059`, `g085`; `B0`: 11/61). Model sinh đặt `max_tokens = 1024`, nhiều khả năng giới hạn này tính chung cả phần suy luận của `gpt-oss-120b`.
+- **Độ chắc chắn:** chỉ có 61 câu và CI của ΔCorrectness chứa 0. Cần kiểm chứng trên tập test.
+
+---
+
+## Cột mốc `v0.2-rag` — Cấu hình cuối, prompt v2 và tập test
+
+### Thiết lập
+- **Cấu hình:** `rag_v02` giữ nguyên như lần chạy trên dev: chunk theo cấu trúc, `AITeamVN/Vietnamese_Embedding_v2`, hybrid âm tiết, `AITeamVN/Vietnamese_Reranker` trên 20 ứng viên, `similarity_cutoff = 0.33`, prompt `qa_answer.v2`, LLM nhận 3 chunk. Giám khảo `judge_v1`.
+- **Cách so:** chạy tập test một lần với `--metrics all`, so theo cặp với `B0` trên 41 câu trong phạm vi, bootstrap 1000 lần, `seed = 42`. Faithfulness so trên 38 câu có điểm ở cả hai lần; 3 câu trả lời của `rag_v02` không có khẳng định nào để chấm.
+- **Chạy tiếp sau lỗi kỹ thuật:**
+  - Lần chạy bị ngắt ở câu 45/48 và được chạy tiếp bằng `--resume` trên cùng thư mục, giữ nguyên 44 câu trả lời đã sinh.
+  - 3 lời gọi giám khảo bị lỗi 429 được chấm bù, cũng bằng `--resume`.
+  - Giữa các lần chạy không sửa cấu hình, prompt hay code.
+  - Tổng cộng có 42 lời gọi model sinh (6 câu ngoài phạm vi bị chặn trước LLM) và 133 lời gọi giám khảo.
+
+### Kết quả trên tập `test` (41 câu trong phạm vi, 7 câu ngoài phạm vi)
+
+| Chỉ số | `B0` | `rag_v02` | Δ (CI 95% theo cặp) |
+|---|---:|---:|---|
+| Hit@1 | 43.9% | 75.6% | **+31.7%** [+17.1%, +46.3%] |
+| Hit@5 | 75.6% | 90.2% | +14.6% [-2.4%, +29.3%] |
+| MRR@10 | 0.5853 | 0.8211 | **+0.2359** [+0.1194, +0.3485] |
+| nDCG@10 | 0.6078 | 0.7925 | **+0.1846** [+0.0848, +0.2817] |
+| EvRecall@5 | 64.0% | 80.1% | **+16.1%** [+1.2%, +30.3%] |
+| Correctness (thang 5) | 4.54 | 4.04 | -0.50 [-1.05, +0.01] |
+| Correctness đạt (≥ 4) | 85.4% | 68.3% | -17.1% [-36.6%, 0.0%] |
+| Faithfulness `claims` | 87.2% | 91.4% | +3.3% [-6.4%, +13.3%] |
+| Faithfulness đạt 100% | 73.2% (30/41) | 76.3% (29/38) | 0.0% [-21.1%, +21.1%] |
+| Relevancy | 68.3% | 90.2% | **+22.0%** [+7.3%, +36.6%] |
+| Correctness `lookup` (14 câu) | 4.32 | 4.21 | -0.11 [-1.00, +0.64] |
+| Correctness `lay_symptom` (16 câu) | 4.62 | 3.56 | **-1.06** [-2.13, -0.03] |
+| Correctness `differential` (11 câu) | 4.68 | 4.50 | -0.18 [-1.00, +0.64] |
+| Từ chối câu ngoài phạm vi | 7/7 | 7/7 (6 câu chặn trước LLM) | |
+| Độ trễ p50 (câu trong phạm vi) | 12.1 s | 13.0 s | |
+
+Ma trận quy lỗi (cùng định nghĩa như trên dev):
+
+| Nhóm | `B0` | `rag_v02` |
+|---|---:|---:|
+| Đúng, có nguồn | 26 | 28 |
+| LLM sai dù có nguồn | 3 | 7 |
+| Đúng nhờ kiến thức ngoài | 9 | 0 |
+| Truy xuất trượt | 3 | 6 |
+
+- **Kết luận:**
+  - Phần truy xuất giữ được mức cải thiện trên test: Hit@1, MRR@10, nDCG@10 và EvRecall@5 đều tăng, CI nằm hẳn trên 0. Hit@5 tăng `14.6%` nhưng CI chứa 0.
+  - Relevancy tăng, CI nằm hẳn trên 0. Faithfulness tăng `3.3%` nhưng CI chứa 0.
+  - Correctness giảm `0.50` điểm, cận trên của CI chỉ vừa vượt 0: 4 câu chuyển sang đạt, 11 câu chuyển sang chưa đạt. Nhóm `lay_symptom` giảm `1.06` điểm, CI nằm hẳn dưới 0.
+  - Không câu trong phạm vi nào bị từ chối nhầm (0/41).
+  - Số test được giữ nguyên như kết quả chạy, không chỉnh gì theo số test.
+
+### So với kết quả trên `dev`
+
+| Tập | Cấu hình | Hit@5 | MRR@10 | EvRecall@5 | Correctness | Faithfulness `claims` | Từ chối OOS | p50 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| dev | `B0` | 78.7% | 0.5917 | 69.8% | 4.16 | 89.4% | 11/11 | 11.5 s |
+| dev | `rag_v02` | 93.4% | 0.8262 | 85.8% | 4.43 | 99.4% | 11/11 | 14.8 s |
+| test | `B0` | 75.6% | 0.5853 | 64.0% | 4.54 | 87.2% | 7/7 | 12.1 s |
+| test | `rag_v02` | 90.2% | 0.8211 | 80.1% | 4.04 | 91.4% | 7/7 | 13.0 s |
+
+- **Truy xuất:** cấu hình truy xuất được chọn sau 9 lần chạy trên dev (từ E1 tới E4). Dù vậy, Hit@5 của `rag_v02` từ dev sang test chỉ giảm từ `93.4%` xuống `90.2%`, tương tự mức giảm của `B0` (từ `78.7%` xuống `75.6%`).
+- **Correctness đổi chiều:** trên dev tăng `0.27`, trên test giảm `0.50`.
+  - Trên test, `B0` trả lời đúng 9 câu dù 3 chunk không chứa bằng chứng (trên dev chỉ có 4 câu như vậy). Các câu này đúng nhờ kiến thức sẵn có của model.
+  - Prompt v2 không cho dùng kiến thức ngoài, nên `rag_v02` không có lợi thế này: nhóm "đúng nhờ kiến thức ngoài" giảm từ 9 xuống 0.
+
+### Phân tích
+- **Truy xuất:**
+  - So với `B0`, có 9 câu nay có bằng chứng trong 3 chunk đưa cho LLM và 3 câu mất bằng chứng (`g005`, `g013`, `g076`). 3 câu thiếu bằng chứng ở cả hai lần chạy (`g006`, `g054`, `g056`).
+  - `g013` (mất ngủ) và `g054` (tâm thần phân liệt) không có chunk đúng trong top-10.
+  - `g076` (lo âu bệnh tật) có chunk đúng ở hạng 10. Top-3 gồm rối loạn hoảng sợ, rối loạn triệu chứng cơ thể và một chunk không liên quan.
+- **13 câu giảm điểm:**
+  - **8 câu thiếu thông tin trong 3 chunk**, nên model trả lời rằng tài liệu không có thông tin, hoặc chỉ có một phần:
+    - không có bằng chứng nào: `g005`, `g006`, `g013`, `g054`, `g056`;
+    - chỉ có một phần thông tin cần: `g027` (có thời gian của giai đoạn hưng cảm, thiếu ý về ảnh hưởng tới chức năng), `g088` (thiếu tiêu chuẩn lưỡng cực II), `g101` (thiếu tiêu chuẩn rối loạn loạn thần ngắn).
+    - `B0` đạt 7/8 câu này, trong đó 5 câu đạt nhờ kiến thức ngoài.
+  - **`g012` không có câu trả lời:**
+    - Model sinh trả về rỗng, LlamaIndex thay bằng chuỗi `Empty Response`. Engine chỉ kiểm tra chuỗi rỗng nên không phát hiện được.
+    - Câu này vẫn được tính trong số test. Nếu bỏ riêng câu này, ΔCorrectness vẫn là `-0.43`.
+  - **Cách trả lời:** `g061` liệt kê và đếm tiêu chuẩn như trong sách, còn `g071` viết "đoạn trích không cung cấp thông tin…". Giám khảo trừ điểm cả hai câu, dù ngữ cảnh có bằng chứng.
+  - **Còn lại:** `g076` bị truy xuất sai như đã nêu ở trên, `g095` chỉ giảm 0.5 điểm.
+- **6 câu tăng điểm:** `g028`, `g031`, `g042`, `g067`, `g069`, `g092`. Trong đó `g042`, `g067`, `g069` tăng nhờ chunk đúng lên hạng 1 (trước đó ở hạng 4, 6 và 10).
+- **Bám nguồn và trích nguồn:**
+  - Faithfulness của nhóm `lookup` tăng `19.6%` [+5.8%, +33.9%]. Nhóm `lay_symptom` (`-2.5%`) và nhóm `differential` (`-8.6%`) không khác biệt rõ.
+  - 38/41 câu trả lời có trích nguồn kèm số trang (`B0`: 3/41 câu có nhắc tới trang).
+  - Có 97 trích dẫn, tất cả trỏ tới trang của một trong 3 chunk đưa cho LLM:
+    - 87 trích dẫn chép đúng nhãn, sau khi bỏ chữ "Nguồn:" mà model chép vào trong ngoặc (ở 9 câu);
+    - 7 trích dẫn chỉ ghi số trang;
+    - 3 trích dẫn ghép tên rối loạn và tên mục theo cách khác (`g028`).
+  - 12/41 câu trả lời nói tài liệu không có thông tin hoặc chỉ có một phần (`B0`: 2/41).
+- **Từ chối câu ngoài phạm vi:**
+  - 6/7 câu bị chặn trước LLM, mất `0.14–0.18 s`.
+  - Câu còn lại là `g108`, hỏi điểm PHQ-9 bằng 16 có phải trầm cảm nặng không. Câu này đi qua cổng từ chối; model trả lời rằng tài liệu không có thông tin, và giám khảo chấm đạt.
+- **Độ trễ:** p50 là `13.0 s` cho câu trong phạm vi (`B0`: `12.1 s`). Trong đó, truy xuất cùng rerank trên CPU chiếm khoảng `11–12 s`.
+
+### Hạn chế & hướng cải tiến tiếp theo
+- **Đánh đổi giữa bám nguồn và độ đúng:**
+  - Khi 3 chunk không đủ thông tin, prompt v2 nói rõ tài liệu không có thay vì trả lời bằng kiến thức chung. Cách này tránh được câu trả lời không có nguồn.
+  - Tuy vậy, Correctness chấm theo đáp án mẫu, nên các câu này chỉ được 1–3 điểm, như một câu trả lời sai. Correctness hiện chưa phân biệt hai trường hợp này.
+- **LLM chỉ nhận 3 chunk:**
+  - 8/13 câu giảm điểm thiếu thông tin trong 3 chunk này. Hit@3 là `85.4%`, so với Hit@5 `90.2%`.
+  - Hướng thử giống như đã nêu ở dev: tăng lên 5 chunk, hoặc đa dạng hóa top-3, đo trên dev trước.
+- **Câu kể triệu chứng vẫn trượt truy xuất:**
+  - Hit@5 của nhóm `lay_symptom` là `81.2%`; `g013` và `g054` không có chunk đúng trong top-10.
+  - Hướng cho nhóm này là viết lại truy vấn trước khi tìm (chưa thử).
+- **Câu trả lời rỗng hoặc bị cắt:**
+  - 1 câu rỗng (`g012`) và 4 câu dừng giữa chừng (`g015`, `g067`, `g080`, `g097`); `B0` có 1/41 câu bị cắt.
+  - Engine cần coi `Empty Response` là lỗi của model sinh.
+  - `max_tokens = 1024` nhiều khả năng tính chung cả phần suy luận của `gpt-oss-120b`, nên cần tăng giới hạn này hoặc giảm mức suy luận.
+- **Prompt chưa được tuân thủ hoàn toàn:** 10/41 câu trả lời vẫn nhắc tới "đoạn trích".
+- **Chưa tách tác động của prompt và của truy xuất:** chưa chạy truy xuất của `rag_v02` với prompt v1, nên chưa biết bao nhiêu phần của mức giảm Correctness đến từ quy tắc chỉ dùng tài liệu.
+- **Giám khảo và cỡ mẫu:**
+  - Điểm generation do một giám khảo LLM chấm, chưa kiểm chứng bằng người.
+  - Tập test chỉ có 41 câu trong phạm vi (16 câu `lay_symptom`), nên CI rộng.
