@@ -97,7 +97,7 @@ class GoldenItem(BaseModel):
 
 
 class GoldenSplit(BaseModel):
-    """Phân chia cố định dev/test theo rối loạn (`eval/golden/split_<version>.json`)."""
+    """Phân chia cố định dev/test của một bộ đánh giá (`split_<version>.json`)."""
 
     version: str = Field(..., min_length=1)
     seed: int
