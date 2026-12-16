@@ -20,6 +20,8 @@ dependencies = [
     "llama-index-vector-stores-qdrant>=0.11,<0.12",
     "bm25s>=0.3.17,<0.4",
     "underthesea>=9.5,<10",
+    "sentence-transformers>=6.3,<7",
+    "sentencepiece>=0.2.3,<0.3",
 ]
 
 [project.optional-dependencies]

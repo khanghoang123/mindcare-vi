@@ -270,9 +270,14 @@ async def run_eval(
     judge_config_path: str | Path | None = None,
     compare_faithfulness: bool = False,
     cache_path: str | Path | None = None,
+    save: bool = True,
     settings: Settings | None = None,
 ) -> dict[str, Any]:
-    """Chạy đánh giá hoàn chỉnh (retrieval / generation / all) và xuất báo cáo."""
+    """Chạy đánh giá hoàn chỉnh (retrieval / generation / all) và xuất báo cáo.
+
+    `save=False` dành cho lần chạy chẩn đoán: không ghi `eval/results/`, và báo cáo nằm trong
+    `eval/reports/diagnostics/` để `compare_runs.py` (tìm lần chạy theo tên cấu hình) không lấy nhầm.
+    """
     if split == "test" and not allow_test:
         raise ConfigError(
             "Không cho phép chạy tập 'test' khi thiếu cờ '--allow-test' để tránh rò rỉ dữ liệu."
@@ -300,9 +305,10 @@ async def run_eval(
             raise ConfigError(f"Không tìm thấy thư mục chạy trước để resume: '{target_dir}'.")
     else:
         timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
-        target_dir = run_dir or (
-            active_settings.project_root / "eval" / "reports" / f"{cfg.name}_{split}_{timestamp}"
-        )
+        reports_dir = active_settings.project_root / "eval" / "reports"
+        if not save:
+            reports_dir = reports_dir / "diagnostics"
+        target_dir = run_dir or (reports_dir / f"{cfg.name}_{split}_{timestamp}")
 
     total_start = time.perf_counter()
     # Chế độ bm25 không cần Qdrant hay model embedding.
@@ -399,7 +405,7 @@ async def run_eval(
         correctness_pass=judge_cfg.correctness_pass,
         llm_calls=llm_calls,
     )
-    if split in {"dev", "test"} and limit is None:
+    if save and split in {"dev", "test"} and limit is None:
         save_run_summary(summary, settings=active_settings)
         update_ablation_table(settings=active_settings)
 

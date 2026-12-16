@@ -23,6 +23,7 @@ from mindcare.prompts.loader import load_prompt
 from mindcare.retrieval.base import AnswerWithSources, RetrievalConfig, RetrievedChunk, Retriever
 from mindcare.retrieval.dense import DenseRetriever
 from mindcare.retrieval.hybrid import HybridRetriever
+from mindcare.retrieval.rerankers import CrossEncoderReranker, RerankingRetriever
 from mindcare.retrieval.sparse import BM25Retriever
 
 logger = logging.getLogger(__name__)
@@ -135,18 +136,15 @@ def load_chunks_for_config(cfg: RetrievalConfig, settings: Settings) -> list[Tex
     return load_processed_nodes(processed_path)
 
 
-def build_retriever(
+def _build_base_retriever(
     cfg: RetrievalConfig,
     index: VectorStoreIndex | None,
-    top_k: int | None = None,
-    use_cutoff: bool = True,
-    settings: Settings | None = None,
+    top_k: int,
+    cutoff: float | None,
+    settings: Settings,
 ) -> Retriever:
-    """Tạo bộ truy xuất theo `cfg.retrieval.mode` (eval có thể ghi đè `top_k=10, use_cutoff=False`)."""
-    active_settings = settings or get_settings()
+    """Bộ truy xuất theo `cfg.retrieval.mode` (dense, bm25 hoặc hybrid), chưa có reranker."""
     params = cfg.retrieval
-    resolved_top_k = top_k if top_k is not None else params.similarity_top_k
-    cutoff = params.similarity_cutoff if use_cutoff else None
 
     if params.mode == "bm25":
         if cutoff is not None:
@@ -155,37 +153,67 @@ def build_retriever(
                 "không dùng được với điểm BM25."
             )
         return BM25Retriever(
-            load_chunks_for_config(cfg, active_settings),
+            load_chunks_for_config(cfg, settings),
             tokenizer=params.bm25_tokenizer,
-            top_k=resolved_top_k,
+            top_k=top_k,
         )
 
     if index is None:
         raise ConfigError(f"Cấu hình '{cfg.name}' dùng chế độ {params.mode} nhưng chưa nạp index.")
 
     if params.mode == "dense":
-        return DenseRetriever(index=index, top_k=resolved_top_k, cutoff=cutoff)
+        return DenseRetriever(index=index, top_k=top_k, cutoff=cutoff)
 
     if params.mode == "hybrid":
-        if resolved_top_k > params.candidate_top_k:
+        if top_k > params.candidate_top_k:
             raise ConfigError(
-                f"Cấu hình '{cfg.name}': cần {resolved_top_k} chunk nhưng mỗi nhánh chỉ lấy "
+                f"Cấu hình '{cfg.name}': cần {top_k} chunk nhưng mỗi nhánh chỉ lấy "
                 f"{params.candidate_top_k} ứng viên (`candidate_top_k`)."
             )
         # Hai nhánh luôn lấy đủ `candidate_top_k`, để top-k sau khi trộn không phụ thuộc `top_k`.
         return HybridRetriever(
             dense=DenseRetriever(index=index, top_k=params.candidate_top_k),
             sparse=BM25Retriever(
-                load_chunks_for_config(cfg, active_settings),
+                load_chunks_for_config(cfg, settings),
                 tokenizer=params.bm25_tokenizer,
                 top_k=params.candidate_top_k,
             ),
-            top_k=resolved_top_k,
+            top_k=top_k,
             rrf_k=params.rrf_k,
             cutoff=cutoff,
         )
 
     raise ConfigError(f"Chưa hỗ trợ chế độ truy xuất '{params.mode}'.")
+
+
+def build_retriever(
+    cfg: RetrievalConfig,
+    index: VectorStoreIndex | None,
+    top_k: int | None = None,
+    use_cutoff: bool = True,
+    settings: Settings | None = None,
+) -> Retriever:
+    """Tạo bộ truy xuất theo cấu hình, bọc thêm reranker nếu có `reranker`.
+
+    Eval ghi đè `top_k=10, use_cutoff=False`.
+    """
+    active_settings = settings or get_settings()
+    resolved_top_k = top_k if top_k is not None else cfg.retrieval.similarity_top_k
+    cutoff = cfg.retrieval.similarity_cutoff if use_cutoff else None
+    if cfg.reranker is None:
+        return _build_base_retriever(cfg, index, resolved_top_k, cutoff, active_settings)
+
+    pool_size = cfg.reranker.pool_size
+    if resolved_top_k > pool_size:
+        raise ConfigError(
+            f"Cấu hình '{cfg.name}': cần {resolved_top_k} chunk nhưng reranker chỉ chấm "
+            f"{pool_size} ứng viên (`reranker.pool_size`)."
+        )
+    # Bộ truy xuất gốc luôn trả đủ `pool_size` ứng viên, để thứ tự sau khi chấm lại không
+    # phụ thuộc `top_k`.
+    base = _build_base_retriever(cfg, index, pool_size, cutoff, active_settings)
+    reranker = CrossEncoderReranker(cfg.reranker, settings=active_settings)
+    return RerankingRetriever(base, reranker, top_k=resolved_top_k)
 
 
 def build_engine(
@@ -211,9 +239,10 @@ def build_engine(
 
     model_name = getattr(active_llm, "model", None) or active_llm.metadata.model_name
     logger.info(
-        "Đã khởi tạo RagEngine '%s' (mode='%s', store='%s', index='%s', top_k=%d, cutoff=%s, prompt='%s', model='%s').",
+        "Đã khởi tạo RagEngine '%s' (mode='%s', reranker=%s, store='%s', index='%s', top_k=%d, cutoff=%s, prompt='%s', model='%s').",
         cfg.name,
         cfg.retrieval.mode,
+        cfg.reranker.model if cfg.reranker else None,
         cfg.vector_store,
         cfg.index_name,
         cfg.retrieval.similarity_top_k,

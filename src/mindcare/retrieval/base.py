@@ -23,6 +23,17 @@ class RetrieverParams(BaseModel):
     rrf_k: int = Field(default=60, gt=0)
 
 
+class RerankerParams(BaseModel):
+    """Tham số cross-encoder sắp xếp lại ứng viên (`reranker:` trong `configs/retrieval/*.yaml`)."""
+
+    model: str = Field(..., min_length=1)
+    # Số ứng viên lấy từ bộ truy xuất gốc để chấm lại; top-k trả về chọn trong số này.
+    pool_size: int = Field(default=20, gt=0)
+    # Độ dài tối đa của cặp (câu hỏi, chunk), tính theo tokenizer của reranker.
+    max_length: int = Field(default=512, gt=0)
+    batch_size: int = Field(default=8, gt=0)
+
+
 class RetrievalConfig(BaseModel):
     """Cấu hình đầy đủ cho một cấu hình RAG (`configs/retrieval/*.yaml`)."""
 
@@ -33,6 +44,8 @@ class RetrievalConfig(BaseModel):
     # simple: index lưu đĩa (B0 cũ); qdrant: index_name là tên collection.
     vector_store: Literal["simple", "qdrant"] = "simple"
     retrieval: RetrieverParams = Field(default_factory=RetrieverParams)
+    # Không khai báo thì không sắp xếp lại (các cấu hình B0-E3).
+    reranker: RerankerParams | None = None
     response_mode: Literal["compact", "refine", "tree_summarize", "simple_summarize"] = "compact"
     prompt: str = Field(..., min_length=1)
     refusal_text: str = Field(
@@ -65,7 +78,7 @@ class AnswerWithSources(BaseModel):
 
 
 class Retriever(Protocol):
-    """Giao diện chung cho mọi bộ truy xuất (dense, BM25, hybrid)."""
+    """Giao diện chung cho mọi bộ truy xuất (dense, BM25, hybrid, có hoặc không có reranker)."""
 
     async def aretrieve(self, query: str) -> list[RetrievedChunk]:
         """Truy xuất danh sách đoạn văn bản liên quan nhất tới câu hỏi `query`."""

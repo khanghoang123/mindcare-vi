@@ -80,6 +80,13 @@ class _Run:
     def mode(self) -> str:
         return self.cfg.retrieval.mode if self.cfg is not None else "dense"
 
+    @property
+    def score_kind(self) -> str:
+        """Loại điểm của chunk hạng 1: theo `mode`, hoặc điểm của reranker nếu có."""
+        if self.cfg is not None and self.cfg.reranker is not None:
+            return f"reranker {self.cfg.reranker.model}"
+        return _SCORE_KINDS.get(self.mode, self.mode)
+
     def describe(self) -> str:
         """Các thành phần retriever thật sự dùng, theo `mode` của cấu hình."""
         parts = [f"mode={self.mode}", f"chunk={self.chunking or '?'}"]
@@ -88,6 +95,10 @@ class _Run:
             parts.append(f"store={self.summary.get('vector_store', 'simple')}")
         if self.cfg is not None and self.mode != "dense":
             parts.append(f"bm25={self.cfg.retrieval.bm25_tokenizer}")
+        if self.cfg is not None and self.cfg.reranker is not None:
+            parts.append(
+                f"rerank={self.cfg.reranker.model} ({self.cfg.reranker.pool_size} ứng viên)"
+            )
         return ", ".join(parts)
 
 
@@ -305,8 +316,7 @@ def _top1_medians(summary: dict[str, Any]) -> dict[str, float | None]:
 
 def _print_top1_scores(base_run: _Run, new_run: _Run) -> None:
     """In trung vị điểm top-1 và độ chênh giữa câu trong phạm vi với câu ngoài phạm vi."""
-    base_kind = _SCORE_KINDS.get(base_run.mode, base_run.mode)
-    new_kind = _SCORE_KINDS.get(new_run.mode, new_run.mode)
+    base_kind, new_kind = base_run.score_kind, new_run.score_kind
     if base_kind != new_kind:
         print(f"\n  Trung vị điểm top-1: không so (khác loại điểm: {base_kind} và {new_kind}).")
         return

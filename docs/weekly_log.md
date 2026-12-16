@@ -239,3 +239,100 @@
 - **Nguồn ứng viên cho reranker:** hybrid không xếp hạng tốt hơn nhưng phủ rộng hơn: chunk đúng nằm trong top-10 ở 57/61 câu (dense: 55/61); trong 6 câu dense không có chunk đúng ở top-10, BM25 tìm thấy chunk đúng trong 30 ứng viên ở 4 câu (`g051`, `g057`, `g068`, `g085`). Reranker chấm lại từng cặp câu hỏi – chunk, không dựa vào sự đồng thuận giữa hai nhánh, nên cần đo độ phủ ứng viên của dense và của hợp hai nhánh trước khi chọn nguồn ứng viên.
 - Chunk "hút" truy vấn vẫn còn ở dense (`Ỉa đùn` trong top-3 ở 5/26 câu lời kể) → kiểm tra lại sau reranker.
 - **BM25 tiếng Việt:** tách âm tiết mất nghĩa của từ ghép, tách từ lại sai ở lời kể đời thường. Nếu dùng lại BM25, có thể thử tách âm tiết kèm cặp âm tiết liền nhau (`loạn thần` thành một token) để không cần bộ tách từ.
+
+---
+
+## Cột mốc Thử nghiệm `E4` — Reranker (cross-encoder)
+
+### Thiết lập
+- **So sánh:** `e2b_vi_embedding_v2` với cùng bộ truy xuất cộng một cross-encoder chấm lại N ứng viên đầu, chạy trên CPU bằng `CrossEncoder` của `sentence-transformers`: `BAAI/bge-reranker-v2-m3` (568M tham số, đa ngữ) và `AITeamVN/Vietnamese_Reranker` (fine-tune từ `bge-reranker-v2-m3` trên khoảng 1.1 triệu bộ ba tiếng Việt, cùng tác giả với embedding v2).
+- **Đầu vào của reranker:** cặp (câu hỏi, toàn văn chunk gồm dòng tiêu đề `<rối loạn> – <tên mục>`), `max_length = 512`. Theo tokenizer XLM-R, chunk E1 dài tối đa 317 token và câu hỏi tối đa 64 token, nên không cặp nào bị cắt.
+- **Nguồn và số ứng viên, chốt trước khi chạy reranker:** reranker chỉ đổi thứ tự trong N ứng viên, nên không cứu được câu có chunk đúng nằm ngoài N. Trước tiên đo trên dev số câu có chunk đúng trong 10, 20, 30 ứng viên đầu của dense (`e2b`) và của hybrid âm tiết (`e3a`), không chạy reranker và không ghi vào bảng ablation (`--eval-k 30 --no-save`). Chọn phương án rẻ nhất trong các phương án phủ kém phương án tốt nhất không quá 1 câu, theo thứ tự: dense 10, hybrid 10, dense 20, hybrid 20, dense 30, hybrid 30.
+- **Tiêu chí:** như E3, cùng mốc `e2b`. Nếu cả hai reranker cùng đạt thì chỉ chọn bản tốt hơn khi so cặp trực tiếp hai bản cho CI của ΔMRR@10 nằm hẳn một phía của 0; nếu không thì chọn bản có p50 thấp hơn, vẫn ngang thì chọn `bge-reranker-v2-m3` (model gốc, không phụ thuộc một bộ dữ liệu fine-tune).
+- **Tokenizer:** `Vietnamese_Reranker` chỉ có tokenizer dạng SentencePiece (`sentencepiece.bpe.model`, không có `tokenizer.json`), nên cần thư viện `sentencepiece` để `transformers` chuyển sang tokenizer nhanh. Token sinh ra giống hệt tokenizer của `bge-reranker-v2-m3` (984/984 cặp thử, cùng file SentencePiece); cặp dài nhất `376` token.
+- **Độ trễ:** ngân sách đã chốt ở E3, đo bằng p50 thời gian truy xuất (gồm cả bước dense, khoảng `0.2 s`). Ước tính từ tốc độ dựng collection v2 (khoảng `0.6 s` cho mỗi chunk với model cùng cỡ), 20 ứng viên mất khoảng `12 s` mỗi câu; chạy thử 5 câu với `bge-reranker-v2-m3` cho p50 `12.3 s`, gấp 4 lần ngân sách.
+- **Số lần thử trên dev:** 2 reranker, cộng 2 lần đo độ phủ ứng viên.
+
+Độ phủ ứng viên đo được (số câu trong 61 câu có chunk đúng nằm trong N ứng viên đầu):
+
+| Nguồn ứng viên | N = 10 | N = 20 | N = 30 |
+|---|---:|---:|---:|
+| dense (`e2b`) | 55 | 57 | 57 |
+| hybrid âm tiết (`e3a`) | 57 | 58 | 59 |
+
+Theo cách chọn ở trên: **hybrid, 20 ứng viên** (58/61, kém phương án tốt nhất 1 câu). So với dense 20, hybrid 20 phủ thêm `g051`; `g053` và `g055` không có chunk đúng trong 30 ứng viên của nguồn nào, nên reranker không cứu được hai câu này.
+
+### Kết quả trên tập `dev` (61 câu trong phạm vi, cùng 368 chunk `E1`)
+
+| Chỉ số | `e2b` (dense) | `bge-reranker-v2-m3` | Δ (CI 95% theo cặp) | `Vietnamese_Reranker` | Δ (CI 95% theo cặp) |
+|---|---:|---:|---|---:|---|
+| Hit@1 | 70.5% | 68.8% | -1.6% [-13.1%, +9.8%] | 77.0% | +6.6% [-3.3%, +18.0%] |
+| Hit@3 | 80.3% | 85.2% | +4.9% [-1.6%, +13.1%] | 86.9% | +6.6% [-1.6%, +16.4%] |
+| Hit@5 | 85.2% | 90.2% | +4.9% [+0.0%, +11.5%] | 93.4% | **+8.2%** [+1.6%, +16.4%] |
+| Hit@10 | 90.2% | 93.4% | +3.3% [-3.3%, +9.8%] | 93.4% | +3.3% [-3.3%, +9.8%] |
+| MRR@10 | 0.7706 | 0.7842 | +0.0137 [-0.0574, +0.0929] | 0.8262 | +0.0557 [-0.0130, +0.1443] |
+| nDCG@10 | 0.7655 | 0.7797 | +0.0142 [-0.0353, +0.0695] | 0.8002 | +0.0348 [-0.0105, +0.0904] |
+| EvRecall@5 | 80.3% | 84.4% | +4.1% [-0.3%, +9.3%] | 85.8% | **+5.5%** [+0.3%, +11.8%] |
+| Token@5 | 1851.4 | 1932.2 | **+80.8** [+22.3, +146.5] | 1863.2 | +11.7 [-50.4, +77.3] |
+| Hit@5 `lookup` (22 câu) | 100% | 100% | +0.0% [+0.0%, +0.0%] | 100% | +0.0% [+0.0%, +0.0%] |
+| Hit@5 `lay_symptom` (26 câu) | 69.2% | 80.8% | +11.5% [+0.0%, +23.1%] | 84.6% | **+15.4%** [+3.9%, +30.8%] |
+| Hit@5 `differential` (13 câu) | 92.3% | 92.3% | +0.0% [+0.0%, +0.0%] | 100% | +7.7% [+0.0%, +23.1%] |
+
+- **Kết luận: chọn `AITeamVN/Vietnamese_Reranker` (`e4b_rerank_vi`) cho cấu hình đo chất lượng.**
+  - CI của ΔHit@5 nằm hẳn trên 0 và MRR@10 không giảm (`+0.0557`), đúng tiêu chí đã chốt. Hit@5 thêm 5 câu đạt, không câu nào mất.
+  - `bge-reranker-v2-m3` không đạt: cận dưới CI của ΔHit@5 bằng đúng 0 (thêm 3 câu, không mất câu nào), và CI của ΔMRR@10 chứa 0.
+  - Chỉ một reranker đạt nên không phải chọn giữa hai bản. So cặp trực tiếp hai bản cũng chưa phân định: ΔHit@5 `+3.3%` [+0.0%, +8.2%], ΔMRR@10 `+0.0420` [-0.0280, +0.1112].
+- **Độ trễ vượt ngân sách:**
+  - p50 thời gian truy xuất là `13.7 s` mỗi câu (p95 `15.3 s`), với `bge-reranker-v2-m3` là `13.5 s`. Con số này gấp hơn 4.5 lần ngân sách `3 s`; dense `e2b` chỉ mất `0.19 s`.
+  - Theo tiêu chí đã chốt ở E3, reranker được giữ trong cấu hình đo chất lượng, còn khi chat trên CPU thì tắt mặc định. Khi không có reranker, cấu hình tốt nhất vẫn là dense `e2b`.
+- **Mức độ chắc chắn:**
+  - Đã so 2 reranker với `e2b` trên cùng tập dev. Hiệu chỉnh cho 2 lần so sánh (CI 97.5%, bootstrap 10000 lần), ΔHit@5 của `Vietnamese_Reranker` vẫn nằm hẳn trên 0 (`+8.2%` [+1.6%, +16.4%]).
+  - Khi đổi seed (20 seed), cận dưới CI 95% của ΔHit@5 dao động từ `+1.6%` đến `+3.3%`. Với `bge-reranker-v2-m3`, cận dưới này bằng 0 ở cả 20 seed.
+  - ΔMRR@10 của cả hai reranker cùng chiều tăng nhưng CI chứa 0. Với `Vietnamese_Reranker`, EvRecall@5 và Hit@5 `lay_symptom` có CI nằm hẳn trên 0.
+  - `Vietnamese_Reranker` được chọn vì đạt tiêu chí so với mốc `e2b`. So cặp trực tiếp chưa cho thấy bản này hơn `bge-reranker-v2-m3`.
+- **Kiểm tra cài đặt:** ở cả hai lần chạy, mọi chunk trong top-10 của 72 câu đều nằm trong 20 ứng viên đầu của hybrid (đối chiếu với lần đo độ phủ 30 ứng viên). Như vậy reranker chỉ đổi thứ tự trong đúng nhóm ứng viên đã chọn.
+
+### Phân tích các câu đổi kết quả
+Các số dưới đây là của `Vietnamese_Reranker` so với dense `e2b`, trừ khi ghi rõ.
+
+- **Giữ phần lợi của hybrid ở `lay_symptom`:** 9 câu lên hạng, 3 câu xuống hạng; Hit@5 `69.2% → 84.6%`, MRR@10 `0.544 → 0.719`.
+  - Ba câu mà dense không có chunk đúng trong top-10 lên hạng 1: `g051` (rối loạn phổ tự kỉ), `g068` (ám ảnh – cưỡng bức) và `g085` (nhân cách ranh giới). Trong ứng viên hybrid, chunk đúng của ba câu này ở hạng 10, 2 và 8.
+  - Thêm Hit@5 ở `g073` (rối loạn thích ứng, 6 → 3) và `g098` (`differential`, 9 → 4).
+- **Không mang theo phần hại của RRF:**
+  - 4/5 câu `lookup` bị hybrid làm xuống hạng ở E3 trở lại hạng 1: `g003` (2 → 1), `g024` (4 → 1), `g029` (3 → 1), `g043` (6 → 1).
+  - `g007` (lời kể trầm cảm) bị hybrid đẩy ra ngoài top-10, nay lên hạng 1.
+  - Lý do: reranker chấm riêng từng cặp câu hỏi – chunk, nên thứ hạng không còn phụ thuộc vào việc chunk có mặt ở cả hai nhánh hay không.
+- **Chunk "hút" truy vấn bị đẩy khỏi top-3** với cả hai reranker:
+  - Chunk tiêu chuẩn `Ỉa đùn` nằm trong top-3 ở 0/26 câu lời kể (dense: 5/26); `Đái dầm` ở 0/26 (dense: 2/26).
+  - Hai chunk này vẫn còn trong top-10 ở một số câu (3/26 và 7/26), nhưng không còn nằm trong 3 chunk đưa cho LLM.
+- **4 câu còn trượt, 3 câu do bước tạo ứng viên:**
+  - `g053` và `g055` không có chunk đúng trong 30 ứng viên của nguồn nào; `g057` có chunk đúng ở hạng 24 của hybrid, nằm ngoài 20 ứng viên.
+  - Ở `g055` và `g057`, top-1 là một rối loạn lân cận: `Tâm thần phân liệt` thay cho `Rối loạn cảm xúc phân liệt`, `Rối loạn trầm cảm dai dẳng` thay cho `Rối loạn khí sắc chu kì`.
+  - `g053` kể triệu chứng loạn thần sau cú sốc mất người thân, nhưng top-3 thuộc giai đoạn trầm cảm, stress sau sang chấn và stress cấp; chunk đúng thuộc `Rối loạn loạn thần ngắn`.
+- **`g072` là câu duy nhất reranker làm trượt:** chunk đúng đứng hạng 2 trong ứng viên hybrid, nhưng sau rerank rơi ra ngoài top-10. Top-3 mới gồm:
+  - tiêu chuẩn của `Rối loạn stress sau sang chấn`;
+  - một chunk tiêu chuẩn khác của chính `Rối loạn stress cấp`, không chứa ba đoạn trích dẫn (giấc mơ đau buồn tái diễn, nhìn thấy chính mình từ góc nhìn người khác, kéo dài từ 3 ngày đến một tháng);
+  - `Xung động phóng hỏa`: lời kể có "cháy", "lửa", nên reranker kéo lên một rối loạn chỉ trùng chủ đề bề mặt.
+- **`lookup`: 1 câu lên hạng, 2 câu xuống hạng** (`g001` 1 → 5, `g039` 1 → 2).
+  - Ở `g001`, 4 chunk tiêu chuẩn `Giai đoạn trầm cảm chủ yếu` trong chương lưỡng cực I và II xếp trên chunk của `Rối loạn trầm cảm chủ yếu`.
+  - Các chunk này chứa 94% âm tiết của đoạn trích dẫn nhưng không chứa nguyên văn, nên không được tính là chunk đúng.
+  - `bge-reranker-v2-m3` vẫn giữ `g001` ở hạng 1.
+- **`bge-reranker-v2-m3` so với `Vietnamese_Reranker`:**
+  - bge đẩy `g073` ra ngoài top-10, để `g098` ở hạng 9, và hạ 3 câu `differential` từ hạng 1 xuống hạng 2 (`g094`, `g102`, `g103`). MRR@10 của nhóm `differential` vì vậy giảm `0.874 → 0.758`.
+  - Ngữ cảnh top-5 của bge dài hơn dense `80.8` token (CI nằm hẳn trên 0); của `Vietnamese_Reranker` gần như không đổi (`+11.7`).
+- **Điểm reranker và câu ngoài phạm vi:**
+  - Với ngưỡng vừa đủ loại cả 8 câu `near_domain`, số câu trong phạm vi bị loại nhầm là: 7/61 khi dùng điểm của `bge-reranker-v2-m3`, 28/61 với `Vietnamese_Reranker`, 14/61 với cosine của dense `e2b`.
+  - Reranker tắt khi chat trên CPU, nên cổng từ chối vẫn so trên cosine của nhánh dense như đã chốt.
+  - Chỉ có 11 câu ngoài phạm vi, nên đây mới là quan sát.
+
+### Hạn chế & hướng cải tiến tiếp theo
+- **Độ trễ trên CPU:** khoảng `13.7 s` mỗi câu với 20 ứng viên, nên chưa dùng được khi chat. Các hướng chưa thử:
+  - lượng tử hóa int8;
+  - giảm còn 10 ứng viên (hybrid 10 phủ 57/61, so với 58/61 của hybrid 20);
+  - một reranker nhỏ hơn.
+
+  Mỗi hướng là thêm một lần thử trên dev.
+- **Bước tạo ứng viên:** 3/4 câu còn trượt có chunk đúng nằm ngoài 20 ứng viên, nên reranker không cứu được. Dùng 30 ứng viên chỉ phủ thêm `g057`, nhưng chậm thêm khoảng 50%.
+- **Không thử viết lại truy vấn bằng LLM:** điều kiện chốt ở E3 là Hit@5 của `lay_symptom` sau reranker vẫn thấp nhất và dưới 80%; đo được `84.6%`.
+- **Tiêu chuẩn giai đoạn trầm cảm có ở cả chương trầm cảm lẫn chương lưỡng cực** (`g001`). Golden set chỉ tính chunk của chương trầm cảm, nên khi chấm generation cần xem lại các câu lấy ngữ cảnh từ chương kia.
+- Xác nhận lựa chọn reranker trên tập test, cùng với các thay đổi truy xuất khác.
