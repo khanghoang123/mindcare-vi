@@ -336,3 +336,40 @@ Các số dưới đây là của `Vietnamese_Reranker` so với dense `e2b`, tr
 - **Không thử viết lại truy vấn bằng LLM:** điều kiện chốt ở E3 là Hit@5 của `lay_symptom` sau reranker vẫn thấp nhất và dưới 80%; đo được `84.6%`.
 - **Tiêu chuẩn giai đoạn trầm cảm có ở cả chương trầm cảm lẫn chương lưỡng cực** (`g001`). Golden set chỉ tính chunk của chương trầm cảm, nên khi chấm generation cần xem lại các câu lấy ngữ cảnh từ chương kia.
 - Xác nhận lựa chọn reranker trên tập test, cùng với các thay đổi truy xuất khác.
+
+---
+
+## Ngưỡng từ chối sớm (`similarity_cutoff`)
+
+- **Cách đo:** không cần chạy thêm. Ngưỡng được so với cosine top-1 của nhánh dense, trước khi trộn RRF và trước khi rerank.
+  - Nhánh này dùng cùng model, cùng collection và cùng câu hỏi với dense `e2b`. Qdrant tìm vét cạn trên 368 điểm (collection chưa dựng HNSW, `indexed_vectors_count = 0`). Vì vậy điểm đem so chính là cột `top1_score` của lần chạy `e2b` trên dev.
+  - Với câu bị chặn, hệ thống trả câu từ chối ngay, không gọi LLM và không chạy reranker.
+- **Tiêu chí:**
+  - Như đã chốt ở E3: chỉ bật khi trên dev không câu trong phạm vi nào bị từ chối nhầm (0/61).
+  - Ngoài ra, ngưỡng phải chặn được cả 3 câu `off_domain`; nếu không thì bật cũng không có tác dụng. Khi đó để `null` và để prompt lo phần từ chối.
+
+| Ngưỡng cosine | Trong phạm vi bị từ chối nhầm (/61) | `near_domain` bị chặn (/8) | `off_domain` bị chặn (/3) |
+|---|---:|---:|---:|
+| 0.20 | 0 | 0 | 2 |
+| 0.25 | 0 | 1 | 2 |
+| 0.30 | 0 | 5 | 3 |
+| **0.33** | **0** | **5** | **3** |
+| 0.35 | 0 | 7 | 3 |
+| 0.40 | 3 | 7 | 3 |
+| 0.45 | 6 | 7 | 3 |
+| 0.50 | 18 | 8 | 3 |
+
+- **Phân bố điểm:**
+  - Câu trong phạm vi: thấp nhất `0.360` (`g024`, một câu `lookup`), trung vị `0.548`.
+  - Câu `off_domain`: cao nhất `0.296` (`g119`, hỏi về `git merge` và `git rebase`).
+- **Quyết định: bật `similarity_cutoff = 0.33`** cho cấu hình cuối.
+  - Mọi ngưỡng từ `0.296` đến `0.360` đều thỏa tiêu chí. Chọn điểm giữa (`0.328`, làm tròn thành `0.33`), để ngưỡng cách đều câu `off_domain` cao nhất và câu trong phạm vi thấp nhất, mỗi phía khoảng `0.03`.
+  - Ngưỡng `0.35` chặn thêm 2 câu `near_domain` trên dev, nhưng chỉ cách câu trong phạm vi thấp nhất `0.01`, nên không chọn.
+  - Trên dev, ngưỡng `0.33` chặn 8/11 câu ngoài phạm vi (3/3 `off_domain`, 5/8 `near_domain`) và không từ chối nhầm câu nào.
+- **3 câu `near_domain` còn lại đều hỏi về điều trị:** liều Sertraline (`g018`, `0.338`), liều Melatonin và Magie (`g110`, `0.339`), và so sánh DBT với phân tâm học (`g115`, `0.483`).
+  - Các câu này nêu đúng tên rối loạn nên cosine cao.
+  - `g115` có cosine cao hơn 14/61 câu trong phạm vi, nên không ngưỡng cosine nào chặn được câu này mà không từ chối nhầm.
+  - Ba câu này do prompt xử lý. Ở B0, prompt đã từ chối 11/11 câu ngoài phạm vi trên dev.
+- **Hạn chế:**
+  - Chỉ có 11 câu ngoài phạm vi, và biên mỗi phía chỉ khoảng `0.03`. Câu trong phạm vi của tập test nếu có cosine dưới `0.33` sẽ bị từ chối nhầm, nên khi chạy test cần đếm lại số câu này.
+  - Câu có điểm thấp nhất trên dev là một câu `lookup`, không phải câu lời kể. Vì vậy rủi ro từ chối nhầm không chỉ nằm ở nhóm `lay_symptom`.
