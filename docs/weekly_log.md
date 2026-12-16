@@ -569,3 +569,16 @@ Ma trận quy lỗi (cùng định nghĩa như trên dev):
 - **Giám khảo và cỡ mẫu:**
   - Điểm generation do một giám khảo LLM chấm, chưa kiểm chứng bằng người.
   - Tập test chỉ có 41 câu trong phạm vi (16 câu `lay_symptom`), nên CI rộng.
+
+### Cấu hình mặc định khi chat
+- **`DEFAULT_RETRIEVAL_CONFIG` chuyển từ `b0_dense_top3` sang `rag_v02_dense`:** truy xuất dense `e2b`, `similarity_cutoff = 0.33` và prompt `qa_answer.v2`.
+  - `ask.py` và `chat_cli.py` dùng cấu hình này khi không truyền `--config`, và từ giờ cần Qdrant đang chạy.
+  - Không bật reranker, vì p50 trên CPU khoảng `13.7 s`, vượt ngân sách `3 s` đã chốt ở E3. Khi không có reranker, dense `e2b` vẫn là cấu hình truy xuất tốt nhất (E3).
+- **Ngưỡng ở chế độ dense nay so với cosine top-1, giống hybrid:**
+  - Top-1 dưới ngưỡng thì từ chối; đạt ngưỡng thì giữ đủ 3 chunk.
+  - Trước đây mỗi chunk dưới ngưỡng bị bỏ riêng. Nếu vẫn lọc theo cách cũ, `g024` trên dev sẽ mất 1 chunk; trên test không câu nào bị ảnh hưởng.
+  - Chưa có cấu hình nào đã đo dùng ngưỡng ở chế độ dense, nên không số nào thay đổi.
+- **Kiểm tra không gọi LLM:** chạy truy xuất của `rag_v02_dense` trên 120 câu golden.
+  - Quyết định từ chối trùng với `rag_v02` ở mọi câu: 0/61 câu dev và 0/41 câu test trong phạm vi bị từ chối nhầm; chặn 8/11 câu ngoài phạm vi trên dev và 6/7 trên test.
+  - Cosine top-1 thấp nhất của câu trong phạm vi là `0.360` trên dev và `0.416` trên test.
+- **Chưa chạy generation cho `rag_v02_dense`.** Số generation của cấu hình cuối là của `rag_v02`.

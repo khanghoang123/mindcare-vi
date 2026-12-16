@@ -22,21 +22,24 @@ Tài liệu DSM-5 không có trong repo (bản quyền): đặt file PDF vào `d
 
 ## 2. Chạy
 
-Các lệnh nhận `RETRIEVAL_CONFIG=<file trong configs/retrieval/>`; cấu hình đang dùng là `e2b_vi_embedding_v2.yaml`. Thêm cờ cho script bằng `ARGS="..."`.
+Các lệnh nhận `RETRIEVAL_CONFIG=<file trong configs/retrieval/>`; thêm cờ cho script bằng `ARGS="..."`.
+- **Mặc định là `rag_v02_dense.yaml`**, dùng để chat trên CPU: giữ prompt và ngưỡng từ chối của cấu hình cuối, nhưng truy xuất chỉ dùng dense.
+- **Cấu hình đo chất lượng là `rag_v02.yaml`**: thêm hybrid và reranker, nên mỗi câu chậm thêm khoảng 13 s trên CPU và phải nạp thêm một model khoảng 2.3 GB.
+- **Cả hai cần Qdrant đang chạy** (`make qdrant-up`).
 
 ```bash
 # Làm sạch dữ liệu, bật Qdrant, dựng index (ARGS=--rebuild để dựng lại từ đầu)
 make clean-data
 make qdrant-up
-make index RETRIEVAL_CONFIG=configs/retrieval/e2b_vi_embedding_v2.yaml
+make index
 
 # Hỏi một câu, hoặc trò chuyện với agent (/reset, /exit)
-make ask RETRIEVAL_CONFIG=configs/retrieval/e2b_vi_embedding_v2.yaml Q="Tiêu chuẩn chẩn đoán rối loạn trầm cảm chủ yếu là gì?"
-make chat RETRIEVAL_CONFIG=configs/retrieval/e2b_vi_embedding_v2.yaml
+make ask Q="Tiêu chuẩn chẩn đoán rối loạn trầm cảm chủ yếu là gì?"
+make chat
 
 # Đánh giá trên dev: retrieval (không tốn API), generation (có cache, --resume khi gặp 429)
-make eval RETRIEVAL_CONFIG=configs/retrieval/e2b_vi_embedding_v2.yaml
-make eval METRICS=generation ARGS="--judge-config configs/eval/judge_v1.yaml --delay 1"
+make eval RETRIEVAL_CONFIG=configs/retrieval/rag_v02.yaml
+make eval RETRIEVAL_CONFIG=configs/retrieval/rag_v02.yaml METRICS=all ARGS="--judge-config configs/eval/judge_v1.yaml --delay 1"
 
 # So theo cặp hai cấu hình (bootstrap CI 95%)
 make compare BASE=e1_structural NEW=e2b_vi_embedding_v2
@@ -47,14 +50,26 @@ make lint
 
 ## 3. Kết quả
 
-### Baseline `b0_dense_top3`
+### Baseline `B0` và cấu hình cuối `rag_v02`
 
-| Tập | n (in/oos) | Hit@5 (CI 95%) | MRR@10 | EvRecall@5 | Correctness | Faithfulness | Từ chối OOS |
-|---|---|---|---:|---:|---:|---:|---|
-| `dev` | 61 / 11 | 78.7% [67.2, 88.5] | 0.592 | 69.8% | 4.16 / 5 | 89.4% | 11/11 |
-| `test` | 41 / 7 | 75.6% [61.0, 87.8] | 0.585 | 64.0% | 4.54 / 5 | 87.2% | 7/7 |
+| Tập | Cấu hình | n (in/oos) | Hit@5 (CI 95%) | MRR@10 | EvRecall@5 | Correctness | Faithfulness | Relevancy | Từ chối OOS |
+|---|---|---|---|---:|---:|---:|---:|---:|---|
+| `dev` | `B0` | 61 / 11 | 78.7% [67.2, 88.5] | 0.592 | 69.8% | 4.16 / 5 | 89.4% | 75.4% | 11/11 |
+| `dev` | `rag_v02` | 61 / 11 | 93.4% [86.9, 98.4] | 0.826 | 85.8% | 4.43 / 5 | 99.4% | 98.4% | 11/11 |
+| `test` | `B0` | 41 / 7 | 75.6% [61.0, 87.8] | 0.585 | 64.0% | 4.54 / 5 | 87.2% | 68.3% | 7/7 |
+| `test` | `rag_v02` | 41 / 7 | 90.2% [80.5, 97.6] | 0.821 | 80.1% | 4.04 / 5 | 91.4% | 90.2% | 7/7 |
 
-Điểm nghẽn là câu kể triệu chứng đời thường (`lay_symptom`: Hit@5 65.4% trên dev), 13/16 câu sai trên dev do truy xuất trượt.
+- **Hai cấu hình:**
+  - `B0`: chunk 512 token, `bge-m3`, dense top-3, prompt v1.
+  - `rag_v02`: chunk theo cấu trúc, `Vietnamese_Embedding_v2`, 20 ứng viên hybrid được `Vietnamese_Reranker` chấm lại, từ chối sớm khi cosine top-1 dưới `0.33`, prompt `qa_answer.v2` (chỉ dùng tài liệu, ghi nguồn theo nhãn từng đoạn).
+  - Ở cả hai cấu hình, LLM nhận 3 chunk.
+- **Điểm nghẽn của `B0`** là câu kể triệu chứng đời thường (`lay_symptom`: Hit@5 65.4% trên dev); 13/16 câu sai trên dev là do truy xuất trượt.
+- **Trên test, `rag_v02` truy xuất tốt hơn rõ** (ΔMRR@10 `+0.236` [+0.119, +0.349]) và Relevancy tăng (`+22.0%` [+7.3, +36.6]). Faithfulness tăng ít, CI chứa 0.
+- **Correctness trên test giảm `0.50`** [−1.05, +0.01], riêng `lay_symptom` giảm `1.06` [−2.13, −0.03], dù trên dev tăng `0.27`.
+  - Khi 3 chunk thiếu thông tin, prompt v2 nói rõ tài liệu không có, thay vì trả lời bằng kiến thức chung.
+  - `B0` trả lời đúng 9 câu test theo cách dùng kiến thức chung này.
+- **Trích nguồn và từ chối:** 97 trích dẫn trong câu trả lời test đều trỏ tới trang của chunk đưa cho LLM. Không câu trong phạm vi nào bị từ chối nhầm (0/61 trên dev, 0/41 trên test).
+- **Giới hạn:** Correctness, Faithfulness, Relevancy và Từ chối OOS do một giám khảo LLM (`gemini-3.5-flash-lite`) chấm, chưa kiểm chứng bằng người. Correctness chấm theo đáp án mẫu.
 
 ### Thử nghiệm truy xuất trên `dev` (61 câu trong phạm vi)
 
@@ -75,6 +90,6 @@ make lint
   - reranker `Vietnamese_Reranker` (E4b) đạt nhờ ΔHit@5;
   - `bge-reranker-v2-m3` (E4a) chưa đạt.
 - Số dev dùng để chọn cấu hình; tập test chỉ đo một lần cho cấu hình cuối.
-- Reranker chạy trên CPU mất khoảng 13.7 s mỗi câu (p50; E2b mất 0.19 s), nên chỉ bật trong cấu hình đo chất lượng. Các lệnh ở mục 2 dùng E2b.
+- Reranker chạy trên CPU mất khoảng 13.7 s mỗi câu (p50; E2b mất 0.19 s), nên chỉ bật trong cấu hình đo chất lượng `rag_v02`. Cấu hình chat mặc định `rag_v02_dense` dùng truy xuất của E2b.
 
-Chi tiết: [eval/README.md](eval/README.md) (phương pháp), [ablation.md](eval/results/ablation.md) (đủ chỉ số), [ADR 0001](docs/decisions/0001-structural-chunking.md), [ADR 0002](docs/decisions/0002-embedding-choice.md), [weekly_log](docs/weekly_log.md).
+Chi tiết: [eval/README.md](eval/README.md) (phương pháp), [ablation.md](eval/results/ablation.md) (đủ chỉ số), [ADR 0001](docs/decisions/0001-structural-chunking.md), [ADR 0002](docs/decisions/0002-embedding-choice.md), [ADR 0003](docs/decisions/0003-hybrid-search.md), [ADR 0004](docs/decisions/0004-reranker.md), [weekly_log](docs/weekly_log.md).
