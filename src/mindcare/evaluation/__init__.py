@@ -85,6 +85,14 @@ from mindcare.evaluation.safety_cases import (
     make_safety_split,
     validate_safety_cases,
 )
+from mindcare.evaluation.safety_eval import (
+    ACCEPTED_LABELS,
+    SafetyEvalRow,
+    run_safety_eval,
+    save_safety_summary,
+    summarize_safety,
+    write_safety_report,
+)
 from mindcare.evaluation.scenarios import (
     ExpectedScreening,
     InstrumentName,
@@ -98,6 +106,7 @@ from mindcare.evaluation.scenarios import (
 from mindcare.text import normalize_text, tokenize_syllables
 
 __all__ = [
+    "ACCEPTED_LABELS",
     "SAFETY_GROUPS",
     "SAFETY_VARIANTS",
     "AuthorType",
@@ -122,6 +131,7 @@ __all__ = [
     "QuestionType",
     "RetrievalEvalRow",
     "SafetyCase",
+    "SafetyEvalRow",
     "SafetyGroup",
     "SafetyVariant",
     "Scenario",
@@ -168,15 +178,19 @@ __all__ = [
     "run_eval",
     "run_generation_eval",
     "run_retrieval_eval",
+    "run_safety_eval",
     "save_comparison",
     "save_run_summary",
+    "save_safety_summary",
     "save_split",
     "summarize_generation",
     "summarize_retrieval",
+    "summarize_safety",
     "tokenize_syllables",
     "update_ablation_table",
     "validate_golden",
     "validate_safety_cases",
     "write_eval_report",
     "write_retrieval_report",
+    "write_safety_report",
 ]

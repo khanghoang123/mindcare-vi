@@ -1,6 +1,7 @@
-.PHONY: setup lint format test clean-data index ask chat eval compare golden-check qdrant-up qdrant-down
+.PHONY: setup lint format test clean-data index ask chat eval eval-safety compare golden-check qdrant-up qdrant-down
 
 RETRIEVAL_CONFIG ?= configs/retrieval/rag_v02_dense.yaml
+SAFETY_CONFIG ?= configs/safety/rules_only.yaml
 GOLDEN ?= v1
 SPLIT ?= dev
 METRICS ?= retrieval
@@ -41,6 +42,9 @@ chat:
 
 eval:
 	uv run python scripts/run_eval.py --config $(RETRIEVAL_CONFIG) --split $(SPLIT) --metrics $(METRICS) --golden $(GOLDEN) $(ARGS)
+
+eval-safety:
+	uv run python scripts/eval_safety.py --config $(SAFETY_CONFIG) --split $(SPLIT) $(ARGS)
 
 compare:
 	uv run python scripts/compare_runs.py --base $(BASE) --new $(NEW) $(ARGS)
