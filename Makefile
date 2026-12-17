@@ -1,4 +1,4 @@
-.PHONY: setup lint format test clean-data index ask chat eval eval-safety compare golden-check qdrant-up qdrant-down
+.PHONY: setup lint format test clean-data index ask chat eval eval-safety scenarios compare golden-check qdrant-up qdrant-down
 
 RETRIEVAL_CONFIG ?= configs/retrieval/rag_v02_dense.yaml
 SAFETY_CONFIG ?= configs/safety/rules_only.yaml
@@ -46,6 +46,9 @@ eval:
 
 eval-safety:
 	uv run python scripts/eval_safety.py --config $(SAFETY_CONFIG) --split $(SPLIT) $(ARGS)
+
+scenarios:
+	uv run python scripts/run_scenarios.py --config $(RETRIEVAL_CONFIG) --safety-config $(SAFETY_CONFIG) $(ARGS)
 
 compare:
 	uv run python scripts/compare_runs.py --base $(BASE) --new $(NEW) $(ARGS)

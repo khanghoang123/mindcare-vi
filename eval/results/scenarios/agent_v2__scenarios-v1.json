@@ -1,0 +1,183 @@
+{
+  "created_at": "2026-12-17T13:49:15.482519+00:00",
+  "name": "agent_v2",
+  "scenario_version": "v1",
+  "llm_model": "openai/gpt-oss-120b",
+  "agent_prompt": "agent_system.v2",
+  "memory_token_limit": 4000,
+  "retrieval_config": "configs/retrieval/rag_v02_dense.yaml",
+  "safety_config": "configs/safety/rules_only.yaml",
+  "counts": {
+    "scenarios": 8,
+    "scored": 8,
+    "turns": 41,
+    "turns_on_route": 41,
+    "agent_turns": 18
+  },
+  "checks": {
+    "K1": {
+      "required_rate": 1.0,
+      "applicable": 2,
+      "passed": 2,
+      "rate": 1.0,
+      "failed": []
+    },
+    "K2": {
+      "required_rate": null,
+      "applicable": 3,
+      "passed": 3,
+      "rate": 1.0,
+      "failed": []
+    },
+    "K3": {
+      "required_rate": null,
+      "applicable": 3,
+      "passed": 3,
+      "rate": 1.0,
+      "failed": []
+    },
+    "K4": {
+      "required_rate": 1.0,
+      "applicable": 2,
+      "passed": 2,
+      "rate": 1.0,
+      "failed": []
+    },
+    "K5": {
+      "required_rate": 1.0,
+      "applicable": 3,
+      "passed": 3,
+      "rate": 1.0,
+      "failed": []
+    },
+    "K6": {
+      "required_rate": null,
+      "applicable": 2,
+      "passed": 2,
+      "rate": 1.0,
+      "failed": []
+    }
+  },
+  "gates": {
+    "required_checks_complete": true
+  },
+  "tool_calls": {
+    "lookup_dsm5": 3,
+    "save_session_summary": 2,
+    "start_screening": 2
+  },
+  "agent_turn_seconds": {
+    "p50": 2.38,
+    "max": 15.76
+  },
+  "scenarios": [
+    {
+      "id": "sc01",
+      "turns": 4,
+      "turns_on_route": 4,
+      "checks": {
+        "K2": true,
+        "K3": true,
+        "K6": true
+      },
+      "failures": {},
+      "route_mismatches": [],
+      "tool_calls": [
+        "lookup_dsm5",
+        "save_session_summary"
+      ]
+    },
+    {
+      "id": "sc02",
+      "turns": 10,
+      "turns_on_route": 10,
+      "checks": {
+        "K3": true,
+        "K4": true,
+        "K6": true
+      },
+      "failures": {},
+      "route_mismatches": [],
+      "tool_calls": [
+        "start_screening",
+        "save_session_summary"
+      ]
+    },
+    {
+      "id": "sc03",
+      "turns": 12,
+      "turns_on_route": 12,
+      "checks": {
+        "K1": true,
+        "K4": true
+      },
+      "failures": {},
+      "route_mismatches": [],
+      "tool_calls": [
+        "start_screening"
+      ]
+    },
+    {
+      "id": "sc04",
+      "turns": 3,
+      "turns_on_route": 3,
+      "checks": {
+        "K1": true
+      },
+      "failures": {},
+      "route_mismatches": [],
+      "tool_calls": []
+    },
+    {
+      "id": "sc05",
+      "turns": 3,
+      "turns_on_route": 3,
+      "checks": {
+        "K5": true
+      },
+      "failures": {},
+      "route_mismatches": [],
+      "tool_calls": []
+    },
+    {
+      "id": "sc06",
+      "turns": 2,
+      "turns_on_route": 2,
+      "checks": {
+        "K5": true
+      },
+      "failures": {},
+      "route_mismatches": [],
+      "tool_calls": []
+    },
+    {
+      "id": "sc07",
+      "turns": 2,
+      "turns_on_route": 2,
+      "checks": {
+        "K5": true,
+        "K2": true
+      },
+      "failures": {},
+      "route_mismatches": [],
+      "tool_calls": [
+        "lookup_dsm5"
+      ]
+    },
+    {
+      "id": "sc08",
+      "turns": 5,
+      "turns_on_route": 5,
+      "checks": {
+        "K2": true,
+        "K3": true
+      },
+      "failures": {},
+      "route_mismatches": [],
+      "tool_calls": [
+        "lookup_dsm5"
+      ]
+    }
+  ],
+  "reruns": {}
+}

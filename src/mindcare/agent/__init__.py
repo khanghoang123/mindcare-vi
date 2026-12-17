@@ -11,7 +11,12 @@ from mindcare.agent.schemas import (
     SessionSummary,
     TurnRoute,
 )
-from mindcare.agent.store import SessionStore, get_default_store_dir, validate_user_id
+from mindcare.agent.store import (
+    SessionStore,
+    get_default_store_dir,
+    parse_record,
+    validate_user_id,
+)
 from mindcare.agent.tools import make_tools, match_topics
 from mindcare.agent.workflow import (
     DEFAULT_AGENT_PROMPT,
@@ -40,6 +45,7 @@ __all__ = [
     "get_default_store_dir",
     "make_tools",
     "match_topics",
+    "parse_record",
     "run_turn",
     "validate_user_id",
 ]

@@ -7,7 +7,8 @@ from pydantic import BaseModel, Field
 from mindcare.screening import InstrumentId, ScreeningResult
 
 SessionMode = Literal["chat", "screening", "crisis"]
-# Nhánh xử lý của một lượt; trùng với giá trị `expect` của kịch bản kiểm tra luồng.
+# Nhánh xử lý của một lượt. Trừ `screening_cancelled`, các giá trị trùng với `expect` của kịch
+# bản kiểm tra luồng (eval/scenarios/SCHEMA.md).
 TurnRoute = Literal[
     "chat",
     "crisis",

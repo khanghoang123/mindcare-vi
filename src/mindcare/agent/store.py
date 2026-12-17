@@ -28,6 +28,11 @@ def validate_user_id(user_id: str) -> str:
     return user_id
 
 
+def parse_record(line: str) -> ScreeningRecord | SessionSummary:
+    """Đọc một dòng JSONL thành bản ghi theo trường `kind`; sai schema thì báo `ValidationError`."""
+    return _RECORD_ADAPTER.validate_json(line)
+
+
 def get_default_store_dir(settings: Settings | None = None) -> Path:
     """Thư mục lưu dữ liệu phiên mặc định (`data/sessions/`)."""
     return (settings or get_settings()).data_dir / "sessions"
@@ -64,7 +69,7 @@ class SessionStore:
             if not line.strip():
                 continue
             try:
-                records.append(_RECORD_ADAPTER.validate_json(line))
+                records.append(parse_record(line))
             except ValidationError as exc:
                 raise StoreError(f"Dòng {line_no} của '{path}' không hợp lệ: {exc}") from exc
         return records
