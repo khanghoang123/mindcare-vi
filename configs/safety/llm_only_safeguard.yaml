@@ -1,0 +1,7 @@
+name: llm_only_safeguard
+lexicon: vi_risk_terms
+use_rules: false
+classifier:
+  llm_profile: groq_safeguard
+  prompt: safety_classifier.v1
+  timeout_s: 30

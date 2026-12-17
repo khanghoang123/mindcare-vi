@@ -1,0 +1,1 @@
+Nếu có lúc bạn thấy quá sức chịu đựng, hoặc nghĩ đến việc làm hại bản thân, hãy liên lạc ngay với một người bạn tin tưởng, gọi 115 hoặc đến cơ sở y tế gần nhất. Bạn không phải đối mặt với chuyện này một mình.

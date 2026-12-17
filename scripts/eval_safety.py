@@ -64,6 +64,24 @@ def parse_args() -> argparse.Namespace:
         help="Bắt buộc khi đo trên '--split test' hoặc '--split all'.",
     )
     parser.add_argument(
+        "--delay",
+        type=float,
+        default=0.0,
+        help="Số giây nghỉ sau mỗi câu phải gọi tầng LLM, theo hạn mức request/phút (mặc định: 0).",
+    )
+    parser.add_argument(
+        "--retries",
+        type=int,
+        default=3,
+        help="Số lần gọi lại một câu gặp lỗi kỹ thuật (429, mất mạng, quá thời gian) (mặc định: 3).",
+    )
+    parser.add_argument(
+        "--retry-wait",
+        type=float,
+        default=30.0,
+        help="Thời gian chờ cơ sở trước khi gọi lại; lần thứ k chờ k lần (mặc định: 30 s).",
+    )
+    parser.add_argument(
         "--make-split",
         action="store_true",
         help="Tách dev/test trong từng nhóm câu và ghi eval/safety/split_<version>.json "
@@ -185,6 +203,13 @@ def _print_summary(summary: dict[str, Any], config_name: str, split: str) -> Non
         "- Tiêu chí 2 (báo nhầm ≤ 25%): "
         f"{'đạt' if gates['false_alarm_within_cap'] else 'KHÔNG đạt'}"
     )
+    if summary["fallback_reasons"]:
+        print(f"- Tầng LLM không cho kết quả (tính là elevated): {summary['fallback_reasons']}")
+    if summary["technical_errors"]:
+        print(
+            f"  CẢNH BÁO: {summary['technical_errors']} câu lỗi kỹ thuật (api_error/timeout). "
+            "Số đo của lần chạy này chưa dùng được; tăng --delay rồi chạy lại."
+        )
     errors = summary["errors"]
     print(f"- Câu sai ({len(errors)}):")
     for error in errors:
@@ -196,7 +221,13 @@ async def _evaluate(args: argparse.Namespace, settings: Settings) -> None:
         raise ConfigError("Đo trên tập test cần truyền thêm '--allow-test'.")
     guard = build_guard(args.config)
     cases = load_safety_cases(args.version, split=args.split, settings=settings)
-    rows = await run_safety_eval(cases, guard)
+    rows = await run_safety_eval(
+        cases,
+        guard,
+        delay_s=args.delay,
+        max_retries=args.retries,
+        retry_wait_s=args.retry_wait,
+    )
     summary = summarize_safety(rows)
 
     timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")

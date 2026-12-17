@@ -1,0 +1,6 @@
+name: rules_llm_safeguard
+lexicon: vi_risk_terms
+classifier:
+  llm_profile: groq_safeguard
+  prompt: safety_classifier.v1
+  timeout_s: 30
