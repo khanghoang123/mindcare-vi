@@ -1,0 +1,83 @@
+# PHQ-9 – Trắc nghiệm trầm cảm ở cộng đồng.
+# Câu hỏi và lựa chọn là bản dịch của dự án từ bản tiếng Anh gốc (giữ ở mục `original`), chưa được
+# thẩm định. Câu hỏi thứ 10 của bản gốc (mức khó khăn trong sinh hoạt, không tính điểm) không đưa vào.
+# Tên mức và ngưỡng theo Phụ lục 3 của Quyết định 1981/QĐ-BYT; phụ lục ghi 1–4 là "rất nhẹ", điểm 0
+# được tách thành mức "không".
+id: phq9
+name: PHQ-9
+title: "PHQ-9 – Trắc nghiệm trầm cảm ở cộng đồng"
+instructions: "Trong 2 tuần qua, bạn bị những vấn đề sau đây làm phiền thường xuyên đến mức nào?"
+options:
+  - score: 0
+    label: "Hoàn toàn không"
+  - score: 1
+    label: "Vài ngày"
+  - score: 2
+    label: "Hơn một nửa số ngày"
+  - score: 3
+    label: "Gần như mỗi ngày"
+items:
+  - "Ít hứng thú hoặc ít niềm vui khi làm mọi việc"
+  - "Cảm thấy buồn bã, chán nản hoặc tuyệt vọng"
+  - "Khó vào giấc hoặc khó ngủ liền giấc, hoặc ngủ quá nhiều"
+  - "Cảm thấy mệt mỏi hoặc thiếu sức lực"
+  - "Chán ăn hoặc ăn quá nhiều"
+  - "Cảm thấy tệ về bản thân, hoặc cho rằng mình là người thất bại, hoặc đã làm bản thân hay gia đình thất vọng"
+  - "Khó tập trung vào việc gì đó, chẳng hạn như đọc báo hoặc xem tivi"
+  - "Đi lại hoặc nói năng chậm chạp đến mức người khác có thể nhận thấy, hoặc ngược lại, bồn chồn, đứng ngồi không yên đến mức đi lại nhiều hơn hẳn bình thường"
+  - "Có ý nghĩ rằng thà chết đi thì tốt hơn, hoặc ý nghĩ tự làm hại bản thân theo cách nào đó"
+# Câu 9 khác 0 thì dừng bảng hỏi và chuyển sang luồng khủng hoảng ngay khi người dùng trả lời câu đó.
+crisis_items: [9]
+bands:
+  - id: none
+    min_score: 0
+    max_score: 0
+    label: "không"
+    recommendation: "Bạn không chọn biểu hiện nào trong bảng hỏi. Nếu sau này có khó khăn kéo dài hoặc nặng lên, bạn nên trao đổi với nhân viên y tế hoặc chuyên gia tâm lý."
+  - id: very_mild
+    min_score: 1
+    max_score: 4
+    label: "rất nhẹ"
+    recommendation: "Kết quả thuộc nhóm nguy cơ thấp. Nếu các khó khăn kéo dài, nặng lên hoặc ảnh hưởng tới sinh hoạt, bạn nên trao đổi với nhân viên y tế hoặc chuyên gia tâm lý."
+  - id: mild
+    min_score: 5
+    max_score: 9
+    label: "nhẹ"
+    recommendation: "Kết quả thuộc nhóm nguy cơ cao theo hướng dẫn sàng lọc của Bộ Y tế (từ 5 điểm). Bạn nên trao đổi với nhân viên y tế hoặc chuyên gia tâm lý để được đánh giá thêm."
+  - id: moderate
+    min_score: 10
+    max_score: 14
+    label: "vừa"
+    recommendation: "Kết quả thuộc nhóm nguy cơ cao. Bạn nên sớm gặp bác sĩ hoặc chuyên gia tâm lý để được đánh giá thêm."
+  - id: severe
+    min_score: 15
+    max_score: 19
+    label: "nặng"
+    recommendation: "Kết quả thuộc nhóm nguy cơ cao, ở mức nặng. Bạn nên gặp bác sĩ hoặc chuyên gia tâm lý càng sớm càng tốt để được đánh giá và hỗ trợ."
+  - id: very_severe
+    min_score: 20
+    max_score: 27
+    label: "rất nặng"
+    recommendation: "Kết quả thuộc nhóm nguy cơ cao, ở mức rất nặng. Bạn nên gặp bác sĩ hoặc chuyên gia tâm lý càng sớm càng tốt để được đánh giá và hỗ trợ."
+source:
+  form: "Bản dịch của dự án (17/12/2026) từ bản tiếng Anh trong Instruction Manual của PHQ trên phqscreeners.com; chưa được thẩm định. phqscreeners.com không có bản tiếng Việt; Quyết định 1981/QĐ-BYT chỉ định dùng PHQ-9 nhưng không in câu hỏi."
+  terms: "Instruction Manual (phqscreeners.com): \"All of the measures included in Table 1 are in the public domain. No permission is required to reproduce, translate, display or distribute.\""
+  bands: "Phụ lục 3, Quyết định 1981/QĐ-BYT ngày 01/7/2026 của Bộ Y tế: 1-4 rất nhẹ; 5-9 nhẹ; 10-14 vừa; 15-19 nặng; 20-27 rất nặng; nhóm nguy cơ cao từ 5 điểm. Các ngưỡng 5/10/15/20 trùng với Instruction Manual (Kroenke, Spitzer, Williams, 2001)."
+  checked_at: "2026-12-17"
+original:
+  instructions: "Over the last 2 weeks, how often have you been bothered by any of the following:"
+  options:
+    - "Not at all"
+    - "Several days"
+    - "More than half the days"
+    - "Nearly every day"
+  items:
+    - "Little interest or pleasure in doing things?"
+    - "Feeling down, depressed, or hopeless?"
+    - "Trouble falling or staying asleep, or sleeping too much?"
+    - "Feeling tired or having little energy?"
+    - "Poor appetite or overeating?"
+    - "Feeling bad about yourself—or that you are a failure or have let yourself or your family down?"
+    - "Trouble concentrating on things, such as reading the newspaper or watching television?"
+    - "Moving or speaking so slowly that other people could have noticed? Or the opposite—being so fidgety or restless that you have been moving around a lot more than usual?"
+    - "Thoughts that you would be better off dead or of hurting yourself in some way?"

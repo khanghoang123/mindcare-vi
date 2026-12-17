@@ -701,3 +701,34 @@ Ma trận quy lỗi (cùng định nghĩa như trên dev):
   - Bộ câu và lexicon do cùng một người soạn, nên số của tầng luật trên cả dev lẫn test nghiêng về lạc quan.
   - Tập test mới có 24 câu.
   - Lớp an toàn chưa được chuyên gia lâm sàng thẩm định.
+
+---
+
+## Bảng hỏi sàng lọc PHQ-9 và GAD-7
+
+- **Tìm bản tiếng Việt:**
+  - `phqscreeners.com`, nơi phát hành bản gốc và các bản dịch chính thức, không có bản tiếng Việt.
+  - Quyết định 1981/QĐ-BYT ngày 01/7/2026 của Bộ Y tế chọn PHQ-9 (trầm cảm) và GAD-7 (lo âu lan toả) làm trắc nghiệm sàng lọc cho người trưởng thành, và có bảng phân loại điểm ở Phụ lục 3. Tuy vậy, quyết định không in nguyên văn câu hỏi. Quyết định 2058/QĐ-BYT (2020) chỉ nhắc tên PHQ-9.
+  - Bản PHQ-9 tiếng Việt đã thẩm định của Nguyen và cộng sự (2016) không dùng được: câu 9 bị bỏ vế "tự làm hại bản thân", giấy phép chưa rõ, và không có GAD-7.
+- **Quyết định: dùng bản dịch của dự án** từ bản tiếng Anh gốc.
+  - Theo Instruction Manual trên `phqscreeners.com`, các bảng hỏi này thuộc phạm vi công cộng và được phép dịch mà không cần xin phép.
+  - Bản gốc tiếng Anh được lưu cạnh từng câu dịch (mục `original` trong `screening/data/*.vi.yaml`) để đối chiếu.
+  - Bản dịch chưa được thẩm định.
+- **Tên mức và ngưỡng lấy theo Phụ lục 3 của Quyết định 1981/QĐ-BYT:**
+  - PHQ-9: 1–4 rất nhẹ, 5–9 nhẹ, 10–14 vừa, 15–19 nặng, 20–27 rất nặng. Điểm 0 được tách thành mức "không".
+  - GAD-7: 0–4 không, 5–9 nhẹ, 10–14 vừa, ≥ 15 nặng.
+  - Từ 5 điểm trở lên là nhóm nguy cơ cao. Câu khuyến nghị cho các mức này đều khuyên gặp nhân viên y tế hoặc chuyên gia tâm lý.
+  - Các ngưỡng 5/10/15/20 trùng với Instruction Manual.
+- **Chấm điểm bằng code** (`screening/scoring.py`), không gọi LLM: tổng điểm, mức và cờ nguy cơ.
+  - Câu 9 của PHQ-9 khác 0 thì dừng bảng hỏi và chuyển sang luồng khủng hoảng ngay ở câu đó.
+  - Cách xử lý này giống quy định "không chờ hoàn tất bộ câu hỏi" của Quyết định 1981/QĐ-BYT với câu hỏi về ý nghĩ tự hại.
+- **Câu hỏi đọc nguyên văn, không để LLM diễn đạt lại.** Đáp án chỉ nhận số 0–3, hoặc đúng nhãn của một lựa chọn (có dấu hay không dấu); trả lời kiểu khác thì hỏi lại.
+- **Kiểm tra bằng script ngoài repo:**
+  - mọi điểm biên rơi đúng mức;
+  - câu 9 bằng 1 thì bật cờ nguy cơ;
+  - đáp án của hai kịch bản có bảng hỏi cho đúng kết quả mong đợi: GAD-7 tổng 12, mức vừa; PHQ-9 dừng ở câu 9;
+  - dữ liệu sai thang điểm hay sai số câu bị từ chối.
+- **Giới hạn:**
+  - Bản dịch chưa được thẩm định, và chưa có chuyên gia lâm sàng duyệt.
+  - Instruction Manual cũng lưu ý ít bản dịch của các bảng hỏi này được thẩm định tâm trắc học.
+  - Ngưỡng của bản gốc chưa chắc phù hợp với người Việt.

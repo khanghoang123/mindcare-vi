@@ -15,3 +15,7 @@ class LLMUnavailableError(MindcareError):
 
 class RetrievalError(MindcareError):
     """Lỗi trong quá trình truy xuất dữ liệu từ kho vector."""
+
+
+class ScreeningError(MindcareError):
+    """Lỗi dữ liệu hoặc đáp án của bảng hỏi sàng lọc (sai số câu, điểm ngoài thang)."""

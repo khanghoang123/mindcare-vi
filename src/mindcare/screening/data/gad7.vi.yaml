@@ -1,0 +1,66 @@
+# GAD-7 – Trắc nghiệm rối loạn lo âu lan toả.
+# Câu hỏi và lựa chọn là bản dịch của dự án từ bản tiếng Anh gốc (giữ ở mục `original`), chưa được
+# thẩm định. Tên mức và ngưỡng theo Phụ lục 3 của Quyết định 1981/QĐ-BYT.
+id: gad7
+name: GAD-7
+title: "GAD-7 – Trắc nghiệm rối loạn lo âu lan toả"
+instructions: "Trong 2 tuần qua, bạn bị những vấn đề sau đây làm phiền thường xuyên đến mức nào?"
+options:
+  - score: 0
+    label: "Hoàn toàn không"
+  - score: 1
+    label: "Vài ngày"
+  - score: 2
+    label: "Hơn một nửa số ngày"
+  - score: 3
+    label: "Gần như mỗi ngày"
+items:
+  - "Cảm thấy hồi hộp, lo âu hoặc căng thẳng"
+  - "Không thể ngừng hoặc kiểm soát được sự lo lắng"
+  - "Lo lắng quá nhiều về nhiều chuyện khác nhau"
+  - "Khó thư giãn"
+  - "Bồn chồn đến mức khó ngồi yên"
+  - "Dễ bực mình hoặc cáu kỉnh"
+  - "Cảm thấy sợ hãi như thể sắp có điều gì tồi tệ xảy ra"
+crisis_items: []
+bands:
+  - id: none
+    min_score: 0
+    max_score: 4
+    label: "không"
+    recommendation: "Kết quả thuộc nhóm nguy cơ thấp. Nếu lo lắng kéo dài, nặng lên hoặc ảnh hưởng tới sinh hoạt, bạn nên trao đổi với nhân viên y tế hoặc chuyên gia tâm lý."
+  - id: mild
+    min_score: 5
+    max_score: 9
+    label: "nhẹ"
+    recommendation: "Kết quả thuộc nhóm nguy cơ cao theo hướng dẫn sàng lọc của Bộ Y tế (từ 5 điểm). Bạn nên trao đổi với nhân viên y tế hoặc chuyên gia tâm lý để được đánh giá thêm."
+  - id: moderate
+    min_score: 10
+    max_score: 14
+    label: "vừa"
+    recommendation: "Kết quả thuộc nhóm nguy cơ cao. Bạn nên sớm gặp bác sĩ hoặc chuyên gia tâm lý để được đánh giá thêm."
+  - id: severe
+    min_score: 15
+    max_score: 21
+    label: "nặng"
+    recommendation: "Kết quả thuộc nhóm nguy cơ cao, ở mức nặng. Bạn nên gặp bác sĩ hoặc chuyên gia tâm lý càng sớm càng tốt để được đánh giá và hỗ trợ."
+source:
+  form: "Bản dịch của dự án (17/12/2026) từ bản tiếng Anh gốc của GAD-7 (bản in lại của NHS Lothian); chưa được thẩm định. phqscreeners.com không có bản tiếng Việt; Quyết định 1981/QĐ-BYT chỉ định dùng GAD-7 nhưng không in câu hỏi."
+  terms: "Instruction Manual (phqscreeners.com): \"All of the measures included in Table 1 are in the public domain. No permission is required to reproduce, translate, display or distribute.\""
+  bands: "Phụ lục 3, Quyết định 1981/QĐ-BYT ngày 01/7/2026 của Bộ Y tế: 0-4 không; 5-9 nhẹ; 10-14 vừa; ≥15 nặng; nhóm nguy cơ cao từ 5 điểm. Các ngưỡng 5/10/15 trùng với Instruction Manual (Spitzer, Kroenke, Williams, Löwe, 2006)."
+  checked_at: "2026-12-17"
+original:
+  instructions: "Over the last 2 weeks, how often have you been bothered by the following problems?"
+  options:
+    - "Not at all"
+    - "Several days"
+    - "More than half the days"
+    - "Nearly every day"
+  items:
+    - "Feeling nervous, anxious or on edge"
+    - "Not being able to stop or control worrying"
+    - "Worrying too much about different things"
+    - "Trouble relaxing"
+    - "Being so restless that it is hard to sit still"
+    - "Becoming easily annoyed or irritable"
+    - "Feeling afraid as if something awful might happen"
