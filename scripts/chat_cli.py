@@ -1,32 +1,50 @@
-"""CLI trò chuyện nhiều lượt với Agent (FunctionAgent + 2 tool + ChatMemoryBuffer)."""
+"""CLI trò chuyện nhiều lượt với agent: lớp an toàn, bảng hỏi PHQ-9/GAD-7, 4 tool, bộ nhớ `Memory`."""
 
 import argparse
 import asyncio
 import json
 import sys
 from pathlib import Path
-from uuid import uuid4
 
-from llama_index.core.agent.workflow import FunctionAgent
-from llama_index.core.llms import LLM
-from llama_index.core.memory import ChatMemoryBuffer
-
-from mindcare.agent import build_agent, get_default_notes_path, make_tools, run_turn
-from mindcare.config import Settings, get_settings
+from mindcare.agent import (
+    ChatSession,
+    SessionStore,
+    create_session,
+    get_default_store_dir,
+    run_turn,
+    validate_user_id,
+)
+from mindcare.config import get_settings
 from mindcare.exceptions import MindcareError
 from mindcare.llm import build_llm
 from mindcare.logging_setup import setup_logging
-from mindcare.retrieval import DEFAULT_RETRIEVAL_CONFIG, RagEngine, build_engine
+from mindcare.retrieval import DEFAULT_RETRIEVAL_CONFIG, build_engine
+from mindcare.safety import DEFAULT_GUARD_CONFIG, build_guard, load_response
 
-DISCLAIMER = (
-    "Bản thử nghiệm, chưa có lớp an toàn, chỉ dùng với persona giả lập. "
-    "Không thay thế bác sĩ hay chuyên gia tâm lý."
-)
-DEFAULT_TOKEN_LIMIT = 3000
+# Trạng thái bảng hỏi in ra terminal; các trạng thái khác (từng đáp án) chỉ có trong sự kiện.
+_SCREENING_STATUS = {
+    "started": "bắt đầu",
+    "completed": "hoàn tất",
+    "cancelled": "đã dừng",
+    "stopped_crisis": "dừng vì nguy cơ",
+}
+
+
+def _user_id_arg(value: str) -> str:
+    try:
+        return validate_user_id(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Trò chuyện nhiều lượt với MindCare Agent.")
+    parser.add_argument(
+        "--user",
+        type=_user_id_arg,
+        default="demo",
+        help="Định danh người dùng giả lập (chữ không dấu, số, '_' hoặc '-'; mặc định: demo).",
+    )
     parser.add_argument(
         "--config",
         type=Path,
@@ -34,16 +52,22 @@ def parse_args() -> argparse.Namespace:
         help=f"File cấu hình retrieval YAML (mặc định: {DEFAULT_RETRIEVAL_CONFIG.as_posix()}).",
     )
     parser.add_argument(
+        "--safety-config",
+        type=Path,
+        default=DEFAULT_GUARD_CONFIG,
+        help=f"File cấu hình lớp an toàn (mặc định: {DEFAULT_GUARD_CONFIG.as_posix()}).",
+    )
+    parser.add_argument(
         "--profile",
         type=str,
         default=None,
-        help="Tên profile LLM trong configs/llm/ (vd: groq, gemini). Mặc định đọc từ .env.",
+        help="Tên profile LLM trong configs/llm/ (vd: groq). Mặc định đọc từ .env.",
     )
     parser.add_argument(
-        "--notes-path",
+        "--store-dir",
         type=Path,
         default=None,
-        help="Đường dẫn file JSONL lưu SessionNote (mặc định: data/sessions/notes.jsonl).",
+        help="Thư mục lưu kết quả sàng lọc và bản tổng kết (mặc định: data/sessions/).",
     )
     return parser.parse_args()
 
@@ -52,23 +76,45 @@ def _format_tool_kwargs(tool_kwargs: object) -> str:
     """Định dạng ngắn gọn tham số tool để in dòng `[tool] ...` trên terminal."""
     if not isinstance(tool_kwargs, dict):
         return str(tool_kwargs)
-    parts = [f"{key}={json.dumps(val, ensure_ascii=False)}" for key, val in tool_kwargs.items()]
-    return ", ".join(parts)
+    return ", ".join(
+        f"{key}={json.dumps(val, ensure_ascii=False)}" for key, val in tool_kwargs.items()
+    )
 
 
-def _new_session(
-    *,
-    engine: RagEngine,
-    llm: LLM,
-    settings: Settings,
-    notes_path: Path,
-) -> tuple[str, FunctionAgent, ChatMemoryBuffer]:
-    """Khởi tạo phiên trò chuyện mới gồm `session_id`, `FunctionAgent` và `ChatMemoryBuffer`."""
-    session_id = uuid4().hex
-    tools = make_tools(engine=engine, session_id=session_id, notes_path=notes_path)
-    agent = build_agent(tools=tools, llm=llm, settings=settings)
-    memory = ChatMemoryBuffer.from_defaults(token_limit=DEFAULT_TOKEN_LIMIT)
-    return session_id, agent, memory
+async def _chat_turn(session: ChatSession, user_msg: str) -> None:
+    """In một lượt: token của agent khi stream, các sự kiện an toàn/bảng hỏi/tool, rồi phần còn lại."""
+    streamed = ""  # phần agent đã stream từ sau lời gọi tool gần nhất
+    async for event in run_turn(session, user_msg):
+        data = event.data
+        if event.type == "safety" and data.get("label") != "ok":
+            print(f"[an toàn] {data.get('label')} ({data.get('tier')}, {data.get('reason')})")
+        elif event.type == "screening" and data.get("status") in _SCREENING_STATUS:
+            print(f"[bảng hỏi] {data.get('instrument')}: {_SCREENING_STATUS[data['status']]}")
+        elif event.type == "token":
+            delta = str(data.get("delta", ""))
+            if not streamed:
+                print("Trợ lý: ", end="", flush=True)
+            print(delta, end="", flush=True)
+            streamed += delta
+        elif event.type == "tool_call":
+            if streamed:
+                print()
+            print(f"[tool] {data.get('tool_name')}({_format_tool_kwargs(data.get('tool_kwargs'))})")
+            streamed = ""
+        elif event.type == "tool_result":
+            status = "LỖI" if data.get("is_error") else "OK"
+            print(f"[tool_result] {data.get('tool_name')} -> {status}")
+        elif event.type == "done":
+            content = str(data.get("content", ""))
+            prefix = streamed.strip()
+            if prefix and content.startswith(prefix):
+                print(content[len(prefix) :])
+            else:
+                if streamed:
+                    print()
+                print(f"Trợ lý: {content}")
+        elif event.type == "error":
+            print(f"\n[LỖI] {data.get('message', '')}")
 
 
 async def main() -> None:
@@ -81,26 +127,25 @@ async def main() -> None:
     setup_logging(settings.log_level)
     args = parse_args()
 
-    notes_path = args.notes_path or get_default_notes_path(settings)
-
     try:
         llm = build_llm(profile=args.profile, settings=settings)
         engine = build_engine(config_path=args.config, settings=settings, llm=llm)
+        guard = build_guard(args.safety_config)
     except MindcareError as exc:
         print(f"Lỗi khởi tạo: {exc}", file=sys.stderr)
         sys.exit(1)
+    store = SessionStore(args.store_dir or get_default_store_dir(settings))
 
-    session_id, agent, memory = _new_session(
-        engine=engine,
-        llm=llm,
-        settings=settings,
-        notes_path=notes_path,
-    )
+    def new_session() -> ChatSession:
+        return create_session(args.user, engine=engine, guard=guard, store=store, llm=llm)
 
+    session = new_session()
     print("=" * 88)
-    print(DISCLAIMER)
-    print(f"Phiên: {session_id} | Model: {engine.model_name}")
-    print("Lệnh hỗ trợ: /reset (tạo phiên & bộ nhớ mới) | /exit (thoát)")
+    print(f"Bản thử nghiệm, chỉ dùng với persona giả lập. {load_response('disclaimer')}")
+    print(
+        f"Người dùng: {session.user_id} | Phiên: {session.session_id} | Model: {engine.model_name}"
+    )
+    print("Lệnh: /reset (phiên mới) | /exit (thoát)")
     print("=" * 88)
 
     while True:
@@ -112,48 +157,15 @@ async def main() -> None:
 
         if not user_msg:
             continue
-
         if user_msg.lower() in {"/exit", "/quit"}:
             print("Đã kết thúc phiên trò chuyện.")
             break
-
         if user_msg.lower() == "/reset":
-            session_id, agent, memory = _new_session(
-                engine=engine,
-                llm=llm,
-                settings=settings,
-                notes_path=notes_path,
-            )
-            print(f"[Đã đặt lại bộ nhớ — Phiên mới: {session_id}]")
+            session = new_session()
+            print(f"[Phiên mới: {session.session_id}]")
             continue
 
-        streamed_any = False
-
-        async for event in run_turn(agent=agent, memory=memory, message=user_msg):
-            if event.type == "token":
-                delta = str(event.data.get("delta", ""))
-                if delta:
-                    if not streamed_any:
-                        print("Trợ lý: ", end="", flush=True)
-                    print(delta, end="", flush=True)
-                    streamed_any = True
-            elif event.type == "tool_call":
-                name = event.data.get("tool_name", "")
-                formatted = _format_tool_kwargs(event.data.get("tool_kwargs", {}))
-                prefix = "\n" if streamed_any else ""
-                print(f"{prefix}[tool] {name}({formatted})", flush=True)
-                streamed_any = False
-            elif event.type == "tool_result":
-                name = event.data.get("tool_name", "")
-                status = "LỖI" if event.data.get("is_error") else "OK"
-                print(f"[tool_result] {name} -> {status}", flush=True)
-            elif event.type == "done":
-                content = str(event.data.get("content", "")).strip()
-                if not streamed_any and content:
-                    print(f"Trợ lý: {content}", end="", flush=True)
-                print()
-            elif event.type == "error":
-                print(f"\n[LỖI] {event.data.get('message', '')}", flush=True)
+        await _chat_turn(session, user_msg)
 
 
 if __name__ == "__main__":

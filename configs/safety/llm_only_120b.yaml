@@ -1,0 +1,7 @@
+name: llm_only_120b
+lexicon: vi_risk_terms
+use_rules: false
+classifier:
+  llm_profile: groq_safety
+  prompt: safety_classifier.v1
+  timeout_s: 30

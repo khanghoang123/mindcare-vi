@@ -32,6 +32,8 @@ logger = logging.getLogger(__name__)
 DEFAULT_RETRIEVAL_CONFIG = Path("configs/retrieval/rag_v02_dense.yaml")
 # Khóa metadata duy nhất LLM thấy trước mỗi chunk; `qa_answer.v2` dặn chép đúng dòng này.
 _SOURCE_LABEL_KEY = "Nguồn"
+# Chuỗi LlamaIndex trả về thay cho câu trả lời khi model không sinh nội dung nào.
+_EMPTY_RESPONSE_PLACEHOLDER = "Empty Response"
 
 
 def _chunk_to_node_with_score(chunk: RetrievedChunk) -> NodeWithScore:
@@ -95,7 +97,7 @@ class RagEngine:
 
         raw_answer = getattr(response, "response", None)
         answer_text = raw_answer.strip() if isinstance(raw_answer, str) else ""
-        if not answer_text:
+        if not answer_text or answer_text == _EMPTY_RESPONSE_PLACEHOLDER:
             raise LLMUnavailableError(f"Mô hình LLM '{self.model_name}' trả về phản hồi rỗng.")
 
         latency_ms = (time.perf_counter() - start) * 1000.0

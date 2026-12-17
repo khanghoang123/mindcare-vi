@@ -30,6 +30,12 @@ def build_llm(
         else load_llm_profile(profile_name=profile, settings=active_settings)
     )
     api_key = active_settings.resolve_api_key(resolved_profile.api_key_env)
+    # `OpenAILike` gộp `additional_kwargs` vào thân request gửi tới nhà cung cấp.
+    additional_kwargs = (
+        {"reasoning_effort": resolved_profile.reasoning_effort}
+        if resolved_profile.reasoning_effort is not None
+        else {}
+    )
 
     return OpenAILike(
         model=resolved_profile.model,
@@ -42,6 +48,7 @@ def build_llm(
         is_function_calling_model=resolved_profile.is_function_calling_model,
         timeout=resolved_profile.timeout,
         max_retries=resolved_profile.max_retries,
+        additional_kwargs=additional_kwargs,
     )
 
 

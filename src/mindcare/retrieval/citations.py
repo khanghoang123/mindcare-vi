@@ -34,6 +34,12 @@ def _vietnamese_name(name: str) -> str:
     return text or name.strip()
 
 
+def disorder_label(chunk: RetrievedChunk) -> str | None:
+    """Tên tiếng Việt của rối loạn (hoặc mục con) chứa chunk; `None` nếu chunk không có metadata này."""
+    name = chunk.subsection or chunk.disorder
+    return _vietnamese_name(name) if name else None
+
+
 def format_citation(chunk: RetrievedChunk) -> str:
     """Định dạng nguồn trích dẫn từ metadata của một `RetrievedChunk`.
 
@@ -43,9 +49,9 @@ def format_citation(chunk: RetrievedChunk) -> str:
     - Chunk không có metadata rối loạn (chunk cắt theo token):
       ``"DSM-5, tr. 34 (b0_token512_0087)"``.
     """
-    name = chunk.subsection or chunk.disorder
-    if name:
-        parts = [_vietnamese_name(name)]
+    label = disorder_label(chunk)
+    if label:
+        parts = [label]
         if chunk.section_type:
             parts.append(_SECTION_NAMES.get(chunk.section_type, chunk.section_type))
         if chunk.page is not None:

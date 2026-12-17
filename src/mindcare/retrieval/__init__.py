@@ -8,7 +8,7 @@ from mindcare.retrieval.base import (
     Retriever,
     RetrieverParams,
 )
-from mindcare.retrieval.citations import format_citation
+from mindcare.retrieval.citations import disorder_label, format_citation
 from mindcare.retrieval.dense import DenseRetriever
 from mindcare.retrieval.engine import (
     DEFAULT_RETRIEVAL_CONFIG,
@@ -40,6 +40,7 @@ __all__ = [
     "RetrieverParams",
     "build_engine",
     "build_retriever",
+    "disorder_label",
     "format_citation",
     "load_chunks_for_config",
     "load_index_for_config",
