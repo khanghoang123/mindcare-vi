@@ -35,11 +35,12 @@ class SafetyGuard:
             classifier = SafetyClassifier(config.classifier)
         self._classifier = classifier
 
-    async def aevaluate(self, text: str) -> SafetyVerdict:
+    async def aevaluate(self, text: str, *, allow_llm: bool = True) -> SafetyVerdict:
+        """Kiểm tra một tin nhắn; `allow_llm=False` chỉ dùng tầng luật (đáp án bảng hỏi hợp lệ)."""
         start = time.perf_counter()
         verdict = check_rules(text, self._lexicon) if self.config.use_rules else None
         if verdict is None:
-            if self._classifier is not None:
+            if self._classifier is not None and allow_llm:
                 verdict = await self._classifier.aclassify(text)
             else:
                 verdict = SafetyVerdict(label="ok", tier="rules", reason="no_match")

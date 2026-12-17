@@ -19,3 +19,7 @@ class RetrievalError(MindcareError):
 
 class ScreeningError(MindcareError):
     """Lỗi dữ liệu hoặc đáp án của bảng hỏi sàng lọc (sai số câu, điểm ngoài thang)."""
+
+
+class StoreError(MindcareError):
+    """Lỗi đọc dữ liệu phiên đã lưu (dòng JSONL hỏng hoặc sai schema)."""
